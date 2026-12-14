@@ -1,0 +1,68 @@
+import { lazy } from 'react';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { Layout } from '@/components/layout/Layout';
+import { FlightProvider } from '@/context/FlightContext';
+import { UIProvider } from '@/context/UIContext';
+import { categoryPages } from '@/data/categories';
+import { HomePage } from '@/pages/Home/HomePage';
+import { CategoryRoute, CollectionRoute } from '@/pages/Shop/ShopPage';
+import { ErrorPage, NotFoundPage } from '@/pages/Info/NotFoundPage';
+
+const ProductPage = lazy(() => import('@/pages/ProductDetails/ProductPage'));
+const SearchPage = lazy(() => import('@/pages/Search/SearchPage'));
+const WishlistPage = lazy(() => import('@/pages/Wishlist/WishlistPage'));
+const CartPage = lazy(() => import('@/pages/Cart/CartPage'));
+const CheckoutPage = lazy(() => import('@/pages/Checkout/CheckoutPage'));
+const ConfirmationPage = lazy(() => import('@/pages/Checkout/ConfirmationPage'));
+const LoginPage = lazy(() => import('@/pages/Auth/LoginPage'));
+const RegisterPage = lazy(() => import('@/pages/Auth/RegisterPage'));
+const TrackPage = lazy(() => import('@/pages/Orders/TrackPage'));
+const InfoPage = lazy(() => import('@/pages/Info/InfoPage'));
+const account = () => import('@/pages/Account');
+const AccountLayout = lazy(() => account().then((m) => ({ default: m.AccountLayout })));
+const Overview = lazy(() => account().then((m) => ({ default: m.Overview })));
+const Profile = lazy(() => account().then((m) => ({ default: m.Profile })));
+const Addresses = lazy(() => account().then((m) => ({ default: m.Addresses })));
+const SavedItems = lazy(() => account().then((m) => ({ default: m.SavedItems })));
+const Settings = lazy(() => account().then((m) => ({ default: m.Settings })));
+const OrderHistory = lazy(() => import('@/pages/Orders/OrderHistory'));
+const OrderDetail = lazy(() => import('@/pages/Orders/OrderDetail'));
+
+/** The bag flight and the confirmation link into the app, so these providers sit inside the router. */
+const Shell = () => <UIProvider><FlightProvider><Layout /></FlightProvider></UIProvider>;
+
+export const router = createBrowserRouter([
+  {
+    element: <Shell />,
+    errorElement: <ErrorPage />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      ...Object.keys(categoryPages).map((slug) => ({ path: `/${slug}`, element: <CategoryRoute slug={slug} /> })),
+      { path: '/collections/:slug', element: <CollectionRoute /> },
+      { path: '/product/:slug', element: <ProductPage /> },
+      { path: '/search', element: <SearchPage /> },
+      { path: '/wishlist', element: <WishlistPage /> },
+      { path: '/cart', element: <CartPage /> },
+      { path: '/checkout', element: <CheckoutPage /> },
+      { path: '/order-confirmation/:id', element: <ConfirmationPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+      { path: '/track', element: <TrackPage /> },
+      { path: '/info/:slug', element: <InfoPage /> },
+      { path: '/new-arrivals', element: <Navigate to="/new" replace /> },
+      {
+        path: '/account', element: <AccountLayout />,
+        children: [
+          { index: true, element: <Overview /> },
+          { path: 'profile', element: <Profile /> },
+          { path: 'addresses', element: <Addresses /> },
+          { path: 'orders', element: <OrderHistory /> },
+          { path: 'orders/:id', element: <OrderDetail /> },
+          { path: 'wishlist', element: <SavedItems /> },
+          { path: 'settings', element: <Settings /> },
+        ],
+      },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);

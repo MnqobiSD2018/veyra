@@ -1,0 +1,56 @@
+import { homeCategories } from '@/data/categories';
+import { bestSellers, newArrivals, trending } from '@/services/catalogue';
+import { useTitle } from '@/hooks/useTitle';
+import { SectionHead } from '@/components/common/SectionHead';
+import { CategoryCard } from '@/components/product/CategoryCard';
+import { ProductCarousel } from '@/components/product/ProductCarousel';
+import { ProductGrid } from '@/components/product/ProductGrid';
+import { Collections } from './Collections';
+import { EditorialBanner } from './EditorialBanner';
+import { Hero } from './Hero';
+import { Newsletter } from './Newsletter';
+
+const trendingNow = trending();
+const arrivals = newArrivals().filter((p) => !trendingNow.includes(p)).slice(0, 12);
+const popular = bestSellers().filter((p) => !trendingNow.includes(p)).slice(0, 8);
+
+export function HomePage() {
+  useTitle();
+  const [women, men, ...rest] = homeCategories;
+  return (
+    <>
+      <Hero />
+
+      <section className="shell pt-16 lg:pt-28" aria-label="Shop by category">
+        <SectionHead title="Shop by category" to="/shop" linkLabel="Shop all" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
+          <CategoryCard large category={women} sizes="50vw" className="aspect-[3/4] lg:aspect-[5/6]" />
+          <CategoryCard large category={men} sizes="50vw" className="aspect-[3/4] lg:aspect-[5/6]" delay={0.1} />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4 lg:mt-5 lg:grid-cols-5 lg:gap-5">
+          {rest.map((c, i) => (
+            <CategoryCard key={c.slug} category={c} delay={i * 0.06} sizes="(min-width:1024px) 20vw, 50vw"
+              className={i === rest.length - 1 ? 'aspect-[16/10] max-lg:col-span-2 lg:aspect-[3/4]' : 'aspect-square lg:aspect-[3/4]'} />
+          ))}
+        </div>
+      </section>
+
+      <section className="shell pt-20 lg:pt-32">
+        <SectionHead title="TRENDING NOW" to="/shop" linkLabel="View all" />
+        <ProductGrid products={trendingNow} />
+      </section>
+
+      <div className="pt-20 lg:pt-32"><ProductCarousel title="New arrivals" products={arrivals} to="/new" /></div>
+
+      <EditorialBanner />
+      <Collections />
+
+      <section className="shell pt-20 lg:pt-32">
+        <SectionHead title="Best sellers" to="/shop?sort=best-selling" />
+        <ProductGrid products={popular} />
+      </section>
+
+      <Newsletter />
+    </>
+  );
+}

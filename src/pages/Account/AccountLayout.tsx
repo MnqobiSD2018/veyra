@@ -1,0 +1,42 @@
+import { Suspense } from 'react';
+import { Navigate, NavLink, useLocation, useOutlet } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import { EASE } from '@/utils/motion';
+import { cn } from '@/utils/cn';
+
+const links = [
+  { to: '/account', label: 'Overview', end: true }, { to: '/account/orders', label: 'Orders' }, { to: '/account/wishlist', label: 'Wishlist' },
+  { to: '/account/addresses', label: 'Addresses' }, { to: '/account/profile', label: 'Profile' }, { to: '/account/settings', label: 'Settings' },
+];
+
+export function AccountLayout() {
+  const { user, logout } = useAuth();
+  const { toast } = useToast();
+  const { pathname } = useLocation();
+  const outlet = useOutlet();
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname }} />;
+  return (
+    <div className="shell pt-8 pb-24 lg:pt-14">
+      <div className="flex items-end justify-between gap-4">
+        <h1 className="display text-[clamp(2.2rem,5.5vw,4.5rem)] break-words">Hello, {user.firstName}</h1>
+        <button type="button" onClick={() => { logout(); toast('You are logged out.'); }} className="link-drawn mb-2 min-h-9 shrink-0 text-sm">Log out</button>
+      </div>
+      <div className="mt-6 grid gap-8 lg:mt-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-16 xl:gap-24">
+        <nav aria-label="Account" className="no-scrollbar -mx-[clamp(1rem,4vw,3.5rem)] overflow-x-auto border-b border-line px-[clamp(1rem,4vw,3.5rem)] lg:mx-0 lg:border-0 lg:px-0">
+          <ul className="flex gap-6 lg:sticky lg:top-28 lg:flex-col lg:gap-0">
+            {links.map((l) => (
+              <li key={l.to}>
+                <NavLink to={l.to} end={l.end} className={({ isActive }) => cn('relative flex min-h-12 items-center whitespace-nowrap transition-colors lg:min-h-11', isActive ? 'font-medium' : 'text-soft hover:text-ink')}>
+                  {({ isActive }) => <>{l.label}{isActive && <motion.span layoutId="account-tab" className="absolute inset-x-0 bottom-0 h-[2px] bg-ink lg:inset-y-3 lg:right-auto lg:-left-4 lg:h-auto lg:w-[2px]" transition={{ duration: 0.4, ease: EASE }} />}</>}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }} className="min-w-0"><Suspense fallback={<div className="skeleton h-64" />}>{outlet}</Suspense></motion.div>
+      </div>
+    </div>
+  );
+}
