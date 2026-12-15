@@ -1,10 +1,11 @@
-import { useDeferredValue, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { popularSearches } from '@/data/navigation';
-import { bestSellers, searchProducts, suggestTerms } from '@/services/catalogue';
+import type { Product } from '@/types';
+import { fetchBestSellers, suggest } from '@/services/catalogue';
 import { useUI } from '@/context/UIContext';
 import { useDialog } from '@/hooks/useDialog';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -22,11 +23,29 @@ function Overlay({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useLocalStorage<string[]>('veyra.searches', []);
-  const deferred = useDeferredValue(query);
-  const results = useMemo(() => searchProducts(deferred), [deferred]);
-  const suggestions = useMemo(() => suggestTerms(deferred), [deferred]);
-  const typed = deferred.trim().length > 0;
-  const shown = (typed ? results : bestSellers()).slice(0, 4);
+  const [popular, setPopular] = useState<Product[]>([]);
+  const [found, setFound] = useState<{ q: string; terms: string[]; products: Product[]; count: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const deferred = query.trim();
+
+  useEffect(() => { fetchBestSellers(4).then(setPopular, () => setPopular([])); }, []);
+  useEffect(() => {
+    if (!deferred) { setFound(null); return; }
+    // Wait for a pause in typing, and drop answers to words already replaced.
+    const controller = new AbortController();
+    const t = setTimeout(() => {
+      suggest(deferred, { signal: controller.signal })
+        .then((r) => { setFound({ q: deferred, ...r }); setFailed(false); })
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    }, 180);
+    return () => { clearTimeout(t); controller.abort(); };
+  }, [deferred]);
+
+  const typed = deferred.length > 0;
+  const current = found && typed ? found : null;
+  const suggestions = current?.terms ?? [];
+  const count = current?.count ?? 0;
+  const shown = typed ? current?.products ?? [] : popular;
 
   const go = (term: string) => {
     const t = term.trim();
@@ -64,10 +83,10 @@ function Overlay({ onClose }: { onClose: () => void }) {
 
             <div aria-live="polite">
               <div className="mb-4 flex items-baseline justify-between gap-4">
-                <h2 className="text-sm text-soft">{typed ? (results.length ? plural(results.length, 'match', 'matches') : `No matches for “${deferred.trim()}”`) : 'Best sellers'}</h2>
-                {typed && results.length > 4 && <button type="button" onClick={() => go(query)} className="link-drawn text-sm font-medium">View all results</button>}
+                <h2 className="text-sm text-soft">{typed ? (failed ? 'Search is unavailable right now' : !current ? 'Searching' : count ? plural(count, 'match', 'matches') : `No matches for “${current.q}”`) : 'Best sellers'}</h2>
+                {typed && count > 4 && <button type="button" onClick={() => go(query)} className="link-drawn text-sm font-medium">View all results</button>}
               </div>
-              {typed && !results.length
+              {typed && current && !count
                 ? <p className="max-w-md">Try a simpler word, such as “dress” or “boots”, or pick one of the popular searches.</p>
                 : (
                   <motion.ul key={shown.map((p) => p.id).join()} variants={stagger} initial="hidden" animate="show" className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-4 lg:gap-x-5">

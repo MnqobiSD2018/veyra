@@ -1,26 +1,31 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
-import type { Product, SortKey } from '@/types';
-import { sortOptions } from '@/services/catalogue';
+import type { SortKey } from '@/types';
+import { sortOptions, type Scope } from '@/services/catalogue';
 import { useCatalogueFilters, type ListKey } from '@/hooks/useCatalogueFilters';
 import { Button } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ProductGridSkeleton } from '@/components/common/LoadingSkeleton';
 import { money, plural } from '@/utils/format';
 import { cn } from '@/utils/cn';
 import { FilterDrawer } from './FilterDrawer';
 import { FilterPanel } from './FilterPanel';
 import { ProductGrid } from './ProductGrid';
 
-const PAGE = 16;
-
 /** Filterable, sortable product listing used by every category, collection and search page. */
-export function Catalogue({ products, defaultSort = 'recommended' }: { products: Product[]; defaultSort?: SortKey }) {
-  const f = useCatalogueFilters(products, defaultSort);
+export function Catalogue({ scope, defaultSort = 'recommended', empty, onCount }: {
+  scope: Scope; defaultSort?: SortKey;
+  /** Shown in place of the whole listing when the page has nothing in it at all. */
+  empty?: ReactNode;
+  onCount?: (count: number | null) => void;
+}) {
+  const f = useCatalogueFilters(scope, defaultSort);
   const [sheet, setSheet] = useState(false);
-  const [shown, setShown] = useState(PAGE);
-  const signature = JSON.stringify([f.filters, f.sort, products.length]);
-  useEffect(() => setShown(PAGE), [signature]);
+  const first = f.shown === '';
+  const nothing = !first && !f.loading && !f.error && f.active === 0 && f.count === 0;
+  useEffect(() => onCount?.(first || f.error ? null : f.count), [first, f.error, f.count, onCount]);
+  if (nothing && empty) return <>{empty}</>;
 
   const chips: { key: ListKey; value: string }[] = [
     ...f.filters.types.map((value) => ({ key: 'type' as const, value })), ...f.filters.sizes.map((value) => ({ key: 'size' as const, value })),
@@ -33,7 +38,7 @@ export function Catalogue({ products, defaultSort = 'recommended' }: { products:
       <div className="sticky top-16 z-30 -mx-[clamp(1rem,4vw,3.5rem)] border-b border-line bg-paper px-[clamp(1rem,4vw,3.5rem)] lg:top-19">
         <div className="flex h-14 items-center justify-between gap-4">
           <button type="button" onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-2 font-medium lg:hidden"><SlidersHorizontal size={17} strokeWidth={1.5} />Filter{f.active > 0 && ` (${f.active})`}</button>
-          <p aria-live="polite" className="text-sm text-soft max-lg:hidden">{plural(f.results.length, 'item')}</p>
+          <p aria-live="polite" className="text-sm text-soft max-lg:hidden">{first ? 'Loading' : plural(f.count, 'item')}</p>
           <label className="relative flex items-center text-sm">
             <span className="mr-2 text-soft max-sm:sr-only">Sort by</span>
             <select value={f.sort} onChange={(e) => f.setSort(e.target.value as SortKey)} className="min-h-11 appearance-none bg-transparent pr-6 font-medium focus:outline-none focus-visible:outline-2">
@@ -55,17 +60,23 @@ export function Catalogue({ products, defaultSort = 'recommended' }: { products:
               <li><button type="button" onClick={f.clear} className="link-drawn min-h-9 px-1 text-sm">Clear all</button></li>
             </ul>
           )}
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={signature} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              {f.results.length
-                ? <ProductGrid products={f.results.slice(0, shown)} priorityCount={4} />
-                : <EmptyState title="Nothing matches yet" text="No pieces fit all of those filters together. Remove one or two and look again."><Button onClick={f.clear}>Clear filters</Button></EmptyState>}
-            </motion.div>
-          </AnimatePresence>
-          {f.results.length > 0 && (
+          {first ? <div role="status" aria-label="Loading products"><ProductGridSkeleton /></div> : (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={f.shown} aria-busy={f.loading} initial={{ opacity: 0 }} animate={{ opacity: f.loading ? 0.45 : 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+                {f.error
+                  ? <EmptyState title="We couldn’t load these pieces" text={f.error}><Button onClick={f.retry}>Try again</Button></EmptyState>
+                  : f.results.length
+                    ? <ProductGrid products={f.results} priorityCount={4} />
+                    : f.active > 0
+                      ? <EmptyState title="Nothing matches yet" text="No pieces fit all of those filters together. Remove one or two and look again."><Button onClick={f.clear}>Clear filters</Button></EmptyState>
+                      : <EmptyState title="Nothing here yet" text="New pieces are on their way. Have a look around the rest of the shop." ><Button to="/shop">Shop all</Button></EmptyState>}
+              </motion.div>
+            </AnimatePresence>
+          )}
+          {f.results.length > 0 && !f.error && (
             <div className="mt-14 flex flex-col items-center gap-5">
-              <p className="text-sm text-soft">Showing {Math.min(shown, f.results.length)} of {f.results.length}</p>
-              {shown < f.results.length && <Button variant="outline" onClick={() => setShown((n) => n + PAGE)}>Show more</Button>}
+              <p className="text-sm text-soft">Showing {f.results.length} of {f.count}</p>
+              {f.hasMore && <Button variant="outline" onClick={f.loadMore} disabled={f.loadingMore}>{f.loadingMore ? 'Loading' : 'Show more'}</Button>}
             </div>
           )}
         </div>

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { Order } from '@/types';
-import { getProduct } from '@/data/products';
+import { useProductLookup } from '@/hooks/useProductLookup';
 import { money } from '@/utils/format';
 import { Photo } from './Photo';
 
 export function OrderItems({ order }: { order: Order }) {
+  const { get: getProduct } = useProductLookup(order.items.map((i) => i.productId));
   return (
     <ul className="space-y-5">
       {order.items.map((i) => {

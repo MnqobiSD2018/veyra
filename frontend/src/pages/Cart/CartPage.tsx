@@ -1,7 +1,8 @@
 import { AnimatePresence } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { useTitle } from '@/hooks/useTitle';
-import { bestSellers } from '@/services/catalogue';
+import { fetchBestSellers } from '@/services/catalogue';
+import { useApi } from '@/hooks/useApi';
 import { CartLineItem } from '@/components/cart/CartLineItem';
 import { DeliveryMeter } from '@/components/cart/DeliveryMeter';
 import { Button } from '@/components/common/Button';
@@ -12,13 +13,14 @@ import { ProductGrid } from '@/components/product/ProductGrid';
 import { money, plural } from '@/utils/format';
 
 export default function CartPage() {
-  const { lines, count, subtotal } = useCart();
+  const { lines, count, subtotal, loading } = useCart();
   useTitle('Shopping bag');
-  const suggestions = bestSellers().filter((p) => !lines.some((l) => l.productId === p.id)).slice(0, 4);
+  const { data: popular } = useApi(() => fetchBestSellers(8), []);
+  const suggestions = (popular ?? []).filter((p) => !lines.some((l) => l.productId === p.id)).slice(0, 4);
   return (
     <div className="shell pt-10 pb-24 lg:pt-16">
       <h1 className="display text-[clamp(2.4rem,6vw,4.75rem)]">Your bag</h1>
-      {lines.length ? (
+      {loading && !lines.length ? <div role="status" aria-label="Loading your bag" className="skeleton mt-10 h-40" /> : lines.length ? (
         <div className="mt-6 grid gap-x-16 gap-y-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_23rem] xl:gap-x-24">
           <ul className="border-t border-line"><AnimatePresence initial={false}>{lines.map((l) => <CartLineItem key={l.key} line={l} large />)}</AnimatePresence></ul>
           <aside className="self-start border border-line lg:sticky lg:top-28">

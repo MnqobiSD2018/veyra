@@ -1,7 +1,7 @@
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 export const money = (n: number) => usd.format(n);
 
-export const discount = (price: number, original?: number) =>
+export const discount = (price: number, original?: number | null) =>
   original && original > price ? Math.round((1 - price / original) * 100) : 0;
 
 export const formatDate = (iso: string, withTime = false) =>

@@ -1,15 +1,18 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Filters, Product, SortKey } from '@/types';
-import { filterProducts, sortOptions, sortProducts } from '@/services/catalogue';
+import type { Facets, Filters, Product, SortKey } from '@/types';
+import { fetchProducts, sortOptions, type Scope } from '@/services/catalogue';
+import { ApiError } from '@/services/api';
 
 export type ListKey = 'type' | 'size' | 'colour' | 'brand';
-const unique = (xs: string[]) => [...new Set(xs)];
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-const sizeRank = (s: string) => { const i = SIZE_ORDER.indexOf(s); return i >= 0 ? i : 10 + (parseFloat(s) || 999); };
+export const PAGE_SIZE = 24;
+const EMPTY_FACETS: Facets = { type: [], size: [], colour: [], brand: [], price: [0, 0] };
 
-/** Filters live in the URL, so a filtered view can be shared, bookmarked and returned to with Back. */
-export function useCatalogueFilters(base: Product[], defaultSort: SortKey) {
+/**
+ * Filters live in the URL, so a filtered view can be shared, bookmarked and returned to with Back.
+ * The server does the filtering and sorting; this keeps the pages it has sent and asks for more.
+ */
+export function useCatalogueFilters(scope: Scope, defaultSort: SortKey) {
   const [params, setParams] = useSearchParams();
 
   const filters = useMemo<Filters>(() => {
@@ -20,18 +23,50 @@ export function useCatalogueFilters(base: Product[], defaultSort: SortKey) {
   const requested = params.get('sort') as SortKey | null;
   const sort = sortOptions.some((o) => o.key === requested) ? requested! : defaultSort;
 
-  const facets = useMemo(() => {
-    const prices = base.map((p) => p.price);
-    return {
-      type: unique(base.map((p) => p.type)).sort(),
-      size: unique(base.flatMap((p) => p.sizes)).filter((s) => s !== 'One size').sort((a, b) => sizeRank(a) - sizeRank(b)),
-      colour: unique(base.flatMap((p) => p.colours.map((c) => c.name))).sort(),
-      brand: unique(base.map((p) => p.brand)).sort(),
-      price: base.length ? [Math.floor(Math.min(...prices) / 10) * 10, Math.ceil(Math.max(...prices) / 10) * 10] as [number, number] : [0, 0] as [number, number],
-    };
-  }, [base]);
+  const query = useMemo(() => ({
+    type: filters.types, size: filters.sizes, colour: filters.colours, brand: filters.brands,
+    min_price: filters.minPrice, max_price: filters.maxPrice, in_stock: filters.inStock ? '1' : undefined,
+    sort: sort === 'recommended' && scope.q ? 'relevance' : sort,
+  }), [filters, sort, scope.q]);
 
-  const results = useMemo(() => sortProducts(filterProducts(base, filters), sort), [base, filters, sort]);
+  const scopeKey = JSON.stringify(scope);
+  const signature = JSON.stringify([scopeKey, query]);
+  const [state, setState] = useState<{ signature: string; results: Product[]; count: number; page: number; facets: Facets; error: string | null }>(
+    { signature: '', results: [], count: 0, page: 0, facets: EMPTY_FACETS, error: null });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const facetsFor = useRef<{ scope: string; facets: Facets } | null>(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Facets describe the page before narrowing, so they only need asking for when the page itself changes.
+    const needFacets = facetsFor.current?.scope !== scopeKey;
+    fetchProducts(scope, { ...query, page_size: PAGE_SIZE, facets: needFacets ? '1' : undefined }, { signal: controller.signal })
+      .then((page) => {
+        if (page.facets) facetsFor.current = { scope: scopeKey, facets: page.facets };
+        setState({ signature, results: page.results, count: page.count, page: 1, facets: facetsFor.current?.facets ?? EMPTY_FACETS, error: null });
+      })
+      .catch((e: unknown) => {
+        if (controller.signal.aborted) return;
+        setState((s) => ({ ...s, signature, results: [], count: 0, error: e instanceof ApiError ? e.message : 'Something went wrong.' }));
+      });
+    return () => controller.abort();
+  }, [signature, retry]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loading = state.signature !== signature;
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchProducts(scope, { ...query, page_size: PAGE_SIZE, page: state.page + 1 });
+      setState((s) => (s.signature === signature ? { ...s, results: [...s.results, ...page.results.filter((p) => !s.results.some((r) => r.id === p.id))], page: s.page + 1, count: page.count } : s));
+    } catch {
+      // The button stays, so the shopper can try again.
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, scope, query, state.page, signature]);
 
   const change = useCallback((fn: (p: URLSearchParams) => void) => setParams((cur) => { const next = new URLSearchParams(cur); fn(next); return next; }, { replace: true, preventScrollReset: true }), [setParams]);
 
@@ -50,6 +85,10 @@ export function useCatalogueFilters(base: Product[], defaultSort: SortKey) {
   const clear = useCallback(() => change((p) => ['type', 'size', 'colour', 'brand', 'min', 'max', 'stock'].forEach((k) => p.delete(k))), [change]);
 
   const active = filters.types.length + filters.sizes.length + filters.colours.length + filters.brands.length + Number(filters.minPrice !== undefined || filters.maxPrice !== undefined) + Number(filters.inStock);
-  return { filters, facets, results, sort, active, toggle, only, setPrice, setStock, setSort, clear };
+  return {
+    filters, facets: state.facets, results: state.results, count: state.count, error: state.error, loading, loadingMore,
+    hasMore: state.results.length < state.count, loadMore, retry: () => setRetry((n) => n + 1), shown: state.signature,
+    sort, active, toggle, only, setPrice, setStock, setSort, clear,
+  };
 }
 export type CatalogueFilters = ReturnType<typeof useCatalogueFilters>;

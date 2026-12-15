@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Product } from '@/types';
-import { getProduct } from '@/data/products';
+import { useProductLookup } from './useProductLookup';
 import { read, write } from '@/utils/storage';
 
 const KEY = 'veyra.recent';
@@ -13,5 +13,6 @@ export function useRecentlyViewed(currentId: string): Product[] {
     setIds(previous.slice(0, 4));
     write(KEY, [currentId, ...previous].slice(0, 9));
   }, [currentId]);
-  return ids.map(getProduct).filter((p): p is Product => !!p);
+  const lookup = useProductLookup(ids);
+  return ids.map(lookup.get).filter((p): p is Product => !!p);
 }

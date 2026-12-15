@@ -1,34 +1,36 @@
 export type Department = 'women' | 'men' | 'unisex';
 export type Group = 'clothing' | 'shoes' | 'bags' | 'watches' | 'jewellery' | 'accessories';
-export type Category =
-  | "Women's Clothing" | "Men's Clothing"
-  | 'Sneakers' | 'Heels' | 'Sandals' | 'Boots' | 'Loafers'
-  | 'Handbags' | 'Watches' | 'Jewellery'
-  | 'Sunglasses' | 'Belts' | 'Wallets' | 'Accessories';
 
 /** A photograph, optionally cropped in on a focal point to show a detail. */
 export interface Shot { id: string; zoom?: number; x?: number; y?: number }
 
 export interface ProductColour { name: string; hex: string; images: Shot[] }
 
+/** One colour in one size: what is actually stocked. */
+export interface Variant { colour: string; size: string; stock: number }
+
 export type StockStatus = 'in-stock' | 'low-stock' | 'sold-out';
 
 export interface Product {
   id: string;
+  /** Printed on labels and order slips, e.g. VY-001. */
+  styleCode: string;
   slug: string;
   name: string;
   brand: string;
   department: Department;
   group: Group;
-  category: Category;
+  category: string;
   /** Finer browsing label, e.g. "Dresses" within Women's Clothing. */
   type: string;
   description: string;
   material: string;
   price: number;
-  originalPrice?: number;
+  originalPrice?: number | null;
   colours: ProductColour[];
+  variants: Variant[];
   sizes: string[];
+  /** Sizes sold out in every colour. */
   soldOutSizes: string[];
   stock: number;
   stockStatus: StockStatus;
@@ -36,8 +38,24 @@ export interface Product {
   isNew: boolean;
   bestSeller: boolean;
   unitsSold: number;
-  /** Higher is more recent. */
-  addedOrder: number;
+  publishedAt: string | null;
+}
+
+export interface SizeChart { name: string; slug: string; columns: string[]; rows: string[][]; note: string }
+
+/** A product page's extra detail. Measurements are the garment's own, in the unit the seller chose. */
+export interface ProductDetail extends Product {
+  attributes: Record<string, string>;
+  sizeChart: SizeChart | null;
+  measurements: { unit: 'cm' | 'in'; columns: string[]; rows: string[][] } | null;
+}
+
+export interface Facets {
+  type: string[];
+  size: string[];
+  colour: { name: string; hex: string }[];
+  brand: string[];
+  price: [number, number];
 }
 
 export interface CartLineRef { key: string; productId: string; colour: string; size: string; quantity: number }
@@ -90,7 +108,7 @@ export interface Order {
   courier?: string;
 }
 
-export type SortKey = 'recommended' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling';
+export type SortKey = 'recommended' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling' | 'relevance';
 
 export interface Filters {
   types: string[]; sizes: string[]; colours: string[]; brands: string[];

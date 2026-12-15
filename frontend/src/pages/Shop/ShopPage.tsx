@@ -1,10 +1,13 @@
 import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import type { Product } from '@/types';
-import { categoryPages, getCollection } from '@/data/categories';
-import { getProductBySlug, products } from '@/data/products';
+import { categoryPages } from '@/data/categories';
+import { fetchCollection } from '@/services/catalogue';
+import { useApi } from '@/hooks/useApi';
 import { useTitle } from '@/hooks/useTitle';
+import { Button } from '@/components/common/Button';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { Photo } from '@/components/common/Photo';
 import { MaskedLines } from '@/components/common/Reveal';
@@ -33,16 +36,17 @@ function ShopHeader({ title, intro, image, focus }: { title: string; intro: stri
 
 export function CategoryRoute({ slug }: { slug: string }) {
   const page = categoryPages[slug];
-  const list = useMemo(() => products.filter(page.match), [page]);
   useTitle(page.title);
-  return <><ShopHeader {...page} focus={page.banner ?? page.focus} /><Catalogue key={slug} products={list} defaultSort={slug === 'new' ? 'newest' : 'recommended'} /></>;
+  return <><ShopHeader {...page} focus={page.banner ?? page.focus} /><Catalogue key={slug} scope={page.scope} defaultSort={slug === 'new' ? 'newest' : 'recommended'} /></>;
 }
 
 export function CollectionRoute() {
-  const { slug } = useParams();
-  const collection = getCollection(slug);
-  const list = useMemo(() => (collection?.products ?? []).map(getProductBySlug).filter((p): p is Product => !!p), [collection]);
+  const { slug = '' } = useParams();
+  const { data: collection, error, notFound, retry } = useApi(() => fetchCollection(slug), [slug]);
+  const scope = useMemo(() => ({ collection: slug }), [slug]);
   useTitle(collection?.title);
-  if (!collection) return <NotFoundPage />;
-  return <><ShopHeader {...collection} /><Catalogue key={slug} products={list} /></>;
+  if (notFound) return <NotFoundPage />;
+  if (error) return <EmptyState as="h1" title="We couldn’t load this collection" text={error.message}><Button onClick={retry}>Try again</Button></EmptyState>;
+  if (!collection) return <LoadingSkeleton />;
+  return <><ShopHeader {...collection} focus={collection.focus || undefined} /><Catalogue key={slug} scope={scope} /></>;
 }

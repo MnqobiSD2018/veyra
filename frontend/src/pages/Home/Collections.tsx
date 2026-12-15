@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { collections } from '@/data/categories';
+import { fetchCollections } from '@/services/catalogue';
+import { useApi } from '@/hooks/useApi';
 import { SectionHead } from '@/components/common/SectionHead';
 import { Photo } from '@/components/common/Photo';
 import { Reveal } from '@/components/common/Reveal';
@@ -10,6 +11,8 @@ import { cn } from '@/utils/cn';
 /** Desktop: five panels, one open at a time. Smaller screens: a swipeable row. */
 export function Collections() {
   const [open, setOpen] = useState(0);
+  const { data: collections } = useApi(fetchCollections, []);
+  if (!collections?.length) return null;
   return (
     <section className="pt-20 lg:pt-32">
       <div className="shell"><SectionHead title="Featured collections" /></div>

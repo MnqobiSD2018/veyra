@@ -28,7 +28,7 @@ React 19, TypeScript 7, Vite 8, Tailwind CSS v4 (tokens live in `index.css`), Re
 |---|---|---|
 | Sign-in accepts any password; user kept in `localStorage` | `services/auth.ts`, `context/AuthContext.tsx` | Step 2 |
 | Addresses kept in `localStorage` | `AuthContext`, `pages/Account/Addresses.tsx` | Step 2 (profile) / Step 7 (shipping) |
-| Product catalogue is mock data (`data/products.ts`) | `services/catalogue.ts` and around 30 importers of `data/*` | Step 3 |
+| ~~Product catalogue is mock data (`data/products.ts`)~~ Replaced by the catalogue API | `services/catalogue.ts` | Step 3 ✓ |
 | One stock number per product; sold-out sizes are a list | `types/index.ts` (`stock`, `soldOutSizes`) | Steps 3 and 4 (stock per variant) |
 | Bag and wishlist kept only in `localStorage` | `CartContext`, `WishlistContext` | Step 6 |
 | Orders saved locally; sample orders mixed in | `services/orders.ts`, `data/orders.ts` | Step 7 |

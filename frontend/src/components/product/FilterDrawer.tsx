@@ -11,7 +11,7 @@ export function FilterDrawer({ f, open, onClose }: { f: CatalogueFilters; open: 
       footer={
         <div className="grid grid-cols-2 gap-3 px-5 py-4">
           <Button variant="outline" onClick={f.clear} disabled={!f.active}>Clear all</Button>
-          <Button onClick={onClose}>Show {plural(f.results.length, 'item')}</Button>
+          <Button onClick={onClose}>{f.loading ? 'Updating' : `Show ${plural(f.count, 'item')}`}</Button>
         </div>
       }>
       <div className="px-5 pb-4"><FilterPanel f={f} /></div>

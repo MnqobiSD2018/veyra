@@ -12,7 +12,7 @@ import { DeliveryMeter } from './DeliveryMeter';
 
 export function CartDrawer() {
   const { panel, close } = useUI();
-  const { lines, count, subtotal } = useCart();
+  const { lines, count, subtotal, loading } = useCart();
 
   return (
     <Drawer
@@ -31,7 +31,7 @@ export function CartDrawer() {
       )}
     >
       <AnimatePresence mode="wait" initial={false}>
-        {lines.length ? (
+        {loading && !lines.length ? <div role="status" aria-label="Loading your bag" className="skeleton m-5 h-28 sm:m-6" /> : lines.length ? (
           <motion.div key="lines" exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
             <DeliveryMeter subtotal={subtotal} />
             <ul className="px-5 sm:px-6"><AnimatePresence initial={false}>{lines.map((l) => <CartLineItem key={l.key} line={l} onNavigate={close} />)}</AnimatePresence></ul>

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import type { CatalogueFilters, ListKey } from '@/hooks/useCatalogueFilters';
-import { colourHex } from '@/data/products';
 import { Accordion } from '@/components/common/Accordion';
 import { money } from '@/utils/format';
 import { cn } from '@/utils/cn';
@@ -29,12 +28,12 @@ export function FilterPanel({ f }: { f: CatalogueFilters }) {
       {facets.colour.length > 1 && (
         <Accordion title="Colour" defaultOpen={filters.colours.length > 0}>
           <ul className="grid grid-cols-2">
-            {facets.colour.map((c) => {
+            {facets.colour.map(({ name: c, hex }) => {
               const on = filters.colours.includes(c);
               return (
                 <li key={c}>
                   <button type="button" aria-pressed={on} onClick={() => toggle('colour', c)} className="flex min-h-11 w-full items-center gap-2 text-left text-sm hover:text-ink lg:min-h-9">
-                    <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border', on ? 'border-ink' : 'border-transparent')}><span className="size-4 rounded-full border border-ink/15" style={{ background: colourHex(c) }} /></span>
+                    <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border', on ? 'border-ink' : 'border-transparent')}><span className="size-4 rounded-full border border-ink/15" style={{ background: hex }} /></span>
                     <span className={cn('truncate', on && 'font-medium text-ink')}>{c}</span>
                   </button>
                 </li>

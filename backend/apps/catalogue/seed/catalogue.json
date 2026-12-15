@@ -1,0 +1,4507 @@
+{
+ "_comment": "SEED DATA. Sample catalogue for development and demos: fictional brands, Unsplash photography, invented stock levels. Load with `manage.py seed_catalogue`; remove with `manage.py seed_catalogue --remove`.",
+ "brands": [
+  "Atelier Noor",
+  "Harrow & Finch",
+  "Kariba Line",
+  "Maison Orée",
+  "Onde",
+  "Sable Road",
+  "VEYRA Studio"
+ ],
+ "size_charts": [
+  {
+   "slug": "women-clothing",
+   "name": "Women’s clothing",
+   "columns": [
+    "Size",
+    "UK",
+    "Bust",
+    "Waist",
+    "Hip"
+   ],
+   "rows": [
+    [
+     "XS",
+     "6",
+     "80–83",
+     "62–65",
+     "88–91"
+    ],
+    [
+     "S",
+     "8–10",
+     "84–91",
+     "66–73",
+     "92–99"
+    ],
+    [
+     "M",
+     "12",
+     "92–95",
+     "74–77",
+     "100–103"
+    ],
+    [
+     "L",
+     "14",
+     "96–101",
+     "78–83",
+     "104–109"
+    ],
+    [
+     "XL",
+     "16",
+     "102–107",
+     "84–90",
+     "110–115"
+    ]
+   ],
+   "note": "Body measurements in centimetres."
+  },
+  {
+   "slug": "men-clothing",
+   "name": "Men’s clothing",
+   "columns": [
+    "Size",
+    "Chest",
+    "Waist",
+    "Sleeve"
+   ],
+   "rows": [
+    [
+     "S",
+     "89–94",
+     "74–79",
+     "63"
+    ],
+    [
+     "M",
+     "95–100",
+     "80–85",
+     "64"
+    ],
+    [
+     "L",
+     "101–106",
+     "86–91",
+     "65"
+    ],
+    [
+     "XL",
+     "107–112",
+     "92–97",
+     "66"
+    ],
+    [
+     "XXL",
+     "113–118",
+     "98–104",
+     "67"
+    ]
+   ],
+   "note": "Body measurements in centimetres."
+  },
+  {
+   "slug": "denim",
+   "name": "Denim",
+   "columns": [
+    "Size",
+    "UK",
+    "Waist",
+    "Hip"
+   ],
+   "rows": [
+    [
+     "24",
+     "6",
+     "61–63",
+     "86–88"
+    ],
+    [
+     "26",
+     "8",
+     "66–68",
+     "91–93"
+    ],
+    [
+     "28",
+     "10",
+     "71–73",
+     "96–98"
+    ],
+    [
+     "30",
+     "12",
+     "76–78",
+     "101–103"
+    ],
+    [
+     "32",
+     "14",
+     "81–83",
+     "106–108"
+    ]
+   ],
+   "note": "Body measurements in centimetres."
+  },
+  {
+   "slug": "shoes",
+   "name": "Shoes",
+   "columns": [
+    "EU",
+    "UK",
+    "Foot length"
+   ],
+   "rows": [
+    [
+     "36",
+     "3",
+     "22.9"
+    ],
+    [
+     "37",
+     "4",
+     "23.5"
+    ],
+    [
+     "38",
+     "5",
+     "24.1"
+    ],
+    [
+     "39",
+     "6",
+     "24.8"
+    ],
+    [
+     "40",
+     "6.5",
+     "25.4"
+    ],
+    [
+     "41",
+     "7.5",
+     "26.0"
+    ],
+    [
+     "42",
+     "8",
+     "26.7"
+    ],
+    [
+     "43",
+     "9",
+     "27.3"
+    ],
+    [
+     "44",
+     "10",
+     "27.9"
+    ],
+    [
+     "45",
+     "10.5",
+     "28.6"
+    ]
+   ],
+   "note": "Foot length in centimetres, heel to longest toe."
+  },
+  {
+   "slug": "belts",
+   "name": "Belts",
+   "columns": [
+    "Belt",
+    "Trouser waist"
+   ],
+   "rows": [
+    [
+     "80 cm",
+     "28–30 in"
+    ],
+    [
+     "90 cm",
+     "31–33 in"
+    ],
+    [
+     "100 cm",
+     "34–37 in"
+    ],
+    [
+     "110 cm",
+     "38–41 in"
+    ]
+   ],
+   "note": "Measured from the buckle to the middle hole."
+  },
+  {
+   "slug": "rings",
+   "name": "Rings",
+   "columns": [
+    "Size",
+    "UK",
+    "Inside diameter"
+   ],
+   "rows": [
+    [
+     "50",
+     "K",
+     "15.9 mm"
+    ],
+    [
+     "52",
+     "L½",
+     "16.6 mm"
+    ],
+    [
+     "54",
+     "N",
+     "17.2 mm"
+    ],
+    [
+     "56",
+     "P",
+     "17.8 mm"
+    ]
+   ],
+   "note": "Measure a ring you already own, inside edge to inside edge."
+  }
+ ],
+ "categories": [
+  {
+   "name": "Clothing",
+   "slug": "clothing",
+   "group": "clothing",
+   "size_chart": null,
+   "children": [
+    {
+     "name": "Women's Clothing",
+     "slug": "womens-clothing",
+     "group": "clothing",
+     "size_chart": "women-clothing",
+     "children": [],
+     "attributes": [
+      "Fit",
+      "Lining",
+      "Care"
+     ]
+    },
+    {
+     "name": "Men's Clothing",
+     "slug": "mens-clothing",
+     "group": "clothing",
+     "size_chart": "men-clothing",
+     "children": [],
+     "attributes": [
+      "Fit",
+      "Lining",
+      "Care"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Shoes",
+   "slug": "shoes",
+   "group": "shoes",
+   "size_chart": "shoes",
+   "children": [
+    {
+     "name": "Sneakers",
+     "slug": "sneakers",
+     "group": "shoes",
+     "size_chart": "shoes",
+     "children": []
+    },
+    {
+     "name": "Heels",
+     "slug": "heels",
+     "group": "shoes",
+     "size_chart": "shoes",
+     "children": []
+    },
+    {
+     "name": "Sandals",
+     "slug": "sandals",
+     "group": "shoes",
+     "size_chart": "shoes",
+     "children": []
+    },
+    {
+     "name": "Boots",
+     "slug": "boots",
+     "group": "shoes",
+     "size_chart": "shoes",
+     "children": []
+    },
+    {
+     "name": "Loafers",
+     "slug": "loafers",
+     "group": "shoes",
+     "size_chart": "shoes",
+     "children": []
+    }
+   ]
+  },
+  {
+   "name": "Bags",
+   "slug": "bags",
+   "group": "bags",
+   "size_chart": null,
+   "children": [
+    {
+     "name": "Handbags",
+     "slug": "handbags",
+     "group": "bags",
+     "size_chart": null,
+     "children": []
+    }
+   ]
+  },
+  {
+   "name": "Watches",
+   "slug": "watches",
+   "group": "watches",
+   "size_chart": null,
+   "children": []
+  },
+  {
+   "name": "Jewellery",
+   "slug": "jewellery",
+   "group": "jewellery",
+   "size_chart": "rings",
+   "children": []
+  },
+  {
+   "name": "Accessories",
+   "slug": "accessories",
+   "group": "accessories",
+   "size_chart": null,
+   "children": [
+    {
+     "name": "Sunglasses",
+     "slug": "sunglasses",
+     "group": "accessories",
+     "size_chart": null,
+     "children": []
+    },
+    {
+     "name": "Belts",
+     "slug": "belts",
+     "group": "accessories",
+     "size_chart": "belts",
+     "children": []
+    },
+    {
+     "name": "Wallets",
+     "slug": "wallets",
+     "group": "accessories",
+     "size_chart": null,
+     "children": []
+    },
+    {
+     "name": "Hats and Scarves",
+     "slug": "hats-and-scarves",
+     "group": "accessories",
+     "size_chart": null,
+     "children": []
+    }
+   ]
+  }
+ ],
+ "products": [
+  {
+   "style_code": "VY-001",
+   "name": "Elia Relaxed Suit Jacket",
+   "slug": "elia-relaxed-suit-jacket",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Tailoring",
+   "description": "An easy, slightly oversized jacket cut to be worn open over almost nothing. Soft shoulders, a deep lapel and just enough weight to hold its line.",
+   "material": "62% viscose, 34% recycled polyester, 4% elastane. Fully lined.",
+   "price": 198,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 14,
+   "featured": true,
+   "is_new": true,
+   "best_seller": true,
+   "units_sold": 453,
+   "recency": 253,
+   "colours": [
+    {
+     "name": "Sand",
+     "hex": "#d9c6a8",
+     "images": [
+      {
+       "id": "1779406165962-7df12de281b1"
+      },
+      {
+       "id": "1779406166699-662a041a12a9"
+      },
+      {
+       "id": "1779406166737-bbf12abfdfe7"
+      }
+     ]
+    }
+   ],
+   "measurement_unit": "cm",
+   "measurements": {
+    "columns": [
+     "Chest",
+     "Length",
+     "Sleeve"
+    ],
+    "rows": {
+     "XS": [
+      98,
+      68,
+      58
+     ],
+     "S": [
+      102,
+      69,
+      59
+     ],
+     "M": [
+      106,
+      70,
+      60
+     ],
+     "L": [
+      112,
+      71,
+      61
+     ],
+     "XL": [
+      118,
+      72,
+      62
+     ]
+    }
+   }
+  },
+  {
+   "style_code": "VY-002",
+   "name": "Aurelle Belted Trench",
+   "slug": "aurelle-belted-trench",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Outerwear",
+   "description": "The trench, pared back. Storm flap, horn-effect buttons and a belt long enough to knot rather than buckle.",
+   "material": "100% cotton gabardine with a water-repellent finish.",
+   "price": 189,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 418,
+   "recency": 18,
+   "colours": [
+    {
+     "name": "Sand",
+     "hex": "#d9c6a8",
+     "images": [
+      {
+       "id": "1633821879282-0c4e91f96232"
+      },
+      {
+       "id": "1633821879282-0c4e91f96232",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.3
+      },
+      {
+       "id": "1633821879282-0c4e91f96232",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.75
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-003",
+   "name": "Cassia Wrap Coat",
+   "slug": "cassia-wrap-coat",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Outerwear",
+   "description": "A double-faced wool coat with no buttons to interrupt it. Wrap, tie and go.",
+   "material": "70% wool, 30% recycled polyamide. Unlined, double-faced.",
+   "price": 245,
+   "compare_at_price": 310,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [
+    "XS"
+   ],
+   "stock": 4,
+   "featured": true,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 140,
+   "recency": 80,
+   "colours": [
+    {
+     "name": "Camel",
+     "hex": "#b98a56",
+     "images": [
+      {
+       "id": "1539533018447-63fcce2678e3"
+      },
+      {
+       "id": "1539533113208-f6df8cc8b543"
+      },
+      {
+       "id": "1539533018447-63fcce2678e3",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-004",
+   "name": "Noor Column Dress",
+   "slug": "noor-column-dress",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Dresses",
+   "description": "A clean floor-length column with a high side split. It does the talking, so you don’t have to.",
+   "material": "94% crepe viscose, 6% elastane. Concealed back zip.",
+   "price": 148,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 18,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 445,
+   "recency": 45,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1623580674393-edf6eb7090f8"
+      },
+      {
+       "id": "1623580674393-edf6eb7090f8",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.28
+      },
+      {
+       "id": "1623580674393-edf6eb7090f8",
+       "zoom": 2.1,
+       "x": 0.45,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-005",
+   "name": "Solène Draped Maxi Dress",
+   "slug": "solene-draped-maxi-dress",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Dresses",
+   "description": "Metres of fluid fabric fall from a fitted waist. Made for the moment you turn around.",
+   "material": "100% lyocell with a soft, matte drape.",
+   "price": 165,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 11,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 70,
+   "recency": 210,
+   "colours": [
+    {
+     "name": "Taupe",
+     "hex": "#a8958a",
+     "images": [
+      {
+       "id": "1785354745594-c205b95004e2"
+      },
+      {
+       "id": "1785354745571-2b7df3fdfe50"
+      },
+      {
+       "id": "1785354745594-c205b95004e2",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-006",
+   "name": "Lune Satin Slip Dress",
+   "slug": "lune-satin-slip-dress",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Dresses",
+   "description": "Bias-cut satin that skims rather than clings, with a low back and fine straps.",
+   "material": "100% recycled satin. Hand wash cold.",
+   "price": 128,
+   "compare_at_price": 160,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 7,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 472,
+   "recency": 72,
+   "colours": [
+    {
+     "name": "Silver",
+     "hex": "#c3c5c8",
+     "images": [
+      {
+       "id": "1664076458686-3449062080ac"
+      },
+      {
+       "id": "1664076458686-3449062080ac",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1664076458686-3449062080ac",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-007",
+   "name": "Ombra Sculpted Dress",
+   "slug": "ombra-sculpted-dress",
+   "brand": "Sable Road",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Dresses",
+   "description": "A close, second-skin midi in double-layered jersey. Holds its shape from desk to dinner.",
+   "material": "88% modal, 12% elastane.",
+   "price": 96,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 22,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 97,
+   "recency": 237,
+   "colours": [
+    {
+     "name": "Taupe",
+     "hex": "#a8958a",
+     "images": [
+      {
+       "id": "1763551229890-64e97d845251"
+      },
+      {
+       "id": "1763551229890-64e97d845251",
+       "zoom": 1.6,
+       "x": 0.45,
+       "y": 0.3
+      },
+      {
+       "id": "1763551229890-64e97d845251",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.62
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-008",
+   "name": "Isola Open-Collar Mini Dress",
+   "slug": "isola-open-collar-mini-dress",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Dresses",
+   "description": "Crisp, sleeveless and sharply collared. The shirt dress with the shirt edited out.",
+   "material": "55% linen, 45% viscose.",
+   "price": 118,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 13,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 62,
+   "recency": 202,
+   "colours": [
+    {
+     "name": "White",
+     "hex": "#ffffff",
+     "images": [
+      {
+       "id": "1583346292527-522309cc9be3"
+      },
+      {
+       "id": "1583346218633-2cc571c517c7"
+      },
+      {
+       "id": "1583346292527-522309cc9be3",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-009",
+   "name": "Palma Off-Shoulder Mini",
+   "slug": "palma-off-shoulder-mini",
+   "brand": "Sable Road",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Dresses",
+   "description": "Gathered and tiered, with sleeves that sit just off the shoulder. Holiday dressing, whether or not you are on one.",
+   "material": "100% cotton poplin.",
+   "price": 67,
+   "compare_at_price": 84,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 6,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 124,
+   "recency": 64,
+   "colours": [
+    {
+     "name": "White",
+     "hex": "#ffffff",
+     "images": [
+      {
+       "id": "1615453590051-9cc24146d6ae"
+      },
+      {
+       "id": "1615453590051-9cc24146d6ae",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.3
+      },
+      {
+       "id": "1615453590051-9cc24146d6ae",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-010",
+   "name": "Rhea Tailored Blazer",
+   "slug": "rhea-tailored-blazer",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Tailoring",
+   "description": "A single-breasted blazer with a strong shoulder and a longer body. Wears equally well with denim or bare legs.",
+   "material": "64% polyester, 32% viscose, 4% elastane. Satin lined.",
+   "price": 158,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 20,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 429,
+   "recency": 29,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1775704848013-d28bcc9bc042"
+      },
+      {
+       "id": "1775704847874-1f9f403e4edb"
+      },
+      {
+       "id": "1775704848013-d28bcc9bc042",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-011",
+   "name": "Maren Oversized Blazer",
+   "slug": "maren-oversized-blazer",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Tailoring",
+   "description": "Borrowed proportions in clean optic white. Roll the sleeves and treat it as a dress.",
+   "material": "98% cotton twill, 2% elastane.",
+   "price": 172,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 8,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 151,
+   "recency": 291,
+   "colours": [
+    {
+     "name": "White",
+     "hex": "#ffffff",
+     "images": [
+      {
+       "id": "1793652060620-96ac34361067"
+      },
+      {
+       "id": "1793655522219-2145b876a32a"
+      },
+      {
+       "id": "1793655534046-95d3346ec2f5"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-012",
+   "name": "Orla Fluid Suit Jacket",
+   "slug": "orla-fluid-suit-jacket",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Tailoring",
+   "description": "Tailoring that moves. An unstructured jacket with dropped shoulders and a long, loose line.",
+   "material": "100% lyocell twill.",
+   "price": 176,
+   "compare_at_price": 220,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 5,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 116,
+   "recency": 56,
+   "colours": [
+    {
+     "name": "Camel",
+     "hex": "#b98a56",
+     "images": [
+      {
+       "id": "1668952135120-7d997b1b3778"
+      },
+      {
+       "id": "1668952135137-ecce16edf5b5"
+      },
+      {
+       "id": "1668952135061-2bd8d2638fda"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-013",
+   "name": "Halden Cable Knit",
+   "slug": "halden-cable-knit",
+   "brand": "Harrow & Finch",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Knitwear",
+   "description": "A generous, heavyweight jumper for cold highveld mornings.",
+   "material": "60% wool, 40% cotton. 5-gauge cable.",
+   "price": 112,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 16,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 421,
+   "recency": 21,
+   "colours": [
+    {
+     "name": "Chalk",
+     "hex": "#e9e3d8",
+     "images": [
+      {
+       "id": "1574201635302-388dd92a4c3f"
+      },
+      {
+       "id": "1574201635302-388dd92a4c3f",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1574201635302-388dd92a4c3f",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-014",
+   "name": "Vesper Leather Jacket",
+   "slug": "vesper-leather-jacket",
+   "brand": "Sable Road",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Outerwear",
+   "description": "A cropped leather jacket with minimal hardware and a collar you will want to turn up.",
+   "material": "100% lambskin, cotton lining.",
+   "price": 298,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [
+    "XL"
+   ],
+   "stock": 6,
+   "featured": true,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 143,
+   "recency": 83,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1562751361-8839562e351b"
+      },
+      {
+       "id": "1562751361-8839562e351b",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1562751361-8839562e351b",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-015",
+   "name": "Siena High-Rise Trousers",
+   "slug": "siena-high-rise-trousers",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Trousers",
+   "description": "A sharply creased, high-waisted trouser in a colour that does the styling for you.",
+   "material": "68% viscose, 28% polyamide, 4% elastane.",
+   "price": 88,
+   "compare_at_price": 110,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 12,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 108,
+   "recency": 48,
+   "colours": [
+    {
+     "name": "Rust",
+     "hex": "#b1532b",
+     "images": [
+      {
+       "id": "1551854838-212c50b4c184"
+      },
+      {
+       "id": "1551854838-212c50b4c184",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.45
+      },
+      {
+       "id": "1551854838-212c50b4c184",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-016",
+   "name": "Calla Off-Shoulder Blouse",
+   "slug": "calla-off-shoulder-blouse",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Tops",
+   "description": "Billowed sleeves, an elasticated neckline and an unfussy romantic streak.",
+   "material": "100% cotton voile.",
+   "price": 74,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 15,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 73,
+   "recency": 13,
+   "colours": [
+    {
+     "name": "White",
+     "hex": "#ffffff",
+     "images": [
+      {
+       "id": "1671549845004-2770b1aa8dc5"
+      },
+      {
+       "id": "1671549845004-2770b1aa8dc5",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1671549845004-2770b1aa8dc5",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-017",
+   "name": "Tamsin Straight Jean",
+   "slug": "tamsin-straight-jean",
+   "brand": "Harrow & Finch",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Denim",
+   "description": "High on the waist, straight through the leg, cropped at the ankle. The pair you reach for without thinking.",
+   "material": "99% organic cotton, 1% elastane. 12 oz denim.",
+   "price": 92,
+   "compare_at_price": null,
+   "sizes": [
+    "24",
+    "26",
+    "28",
+    "30",
+    "32"
+   ],
+   "sold_out_sizes": [
+    "24"
+   ],
+   "stock": 30,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 475,
+   "recency": 75,
+   "colours": [
+    {
+     "name": "Denim",
+     "hex": "#7794ae",
+     "images": [
+      {
+       "id": "1789110854969-94d36ba7636e"
+      },
+      {
+       "id": "1789110853913-5bf5df25661e"
+      },
+      {
+       "id": "1789110853382-0e9179793312"
+      }
+     ]
+    },
+    {
+     "name": "Indigo",
+     "hex": "#2c3f63",
+     "images": [
+      {
+       "id": "1789110854236-8de32351d62a"
+      },
+      {
+       "id": "1789110854236-8de32351d62a",
+       "zoom": 1.8,
+       "x": 0.5,
+       "y": 0.25
+      }
+     ]
+    }
+   ],
+   "size_chart": "denim"
+  },
+  {
+   "style_code": "VY-018",
+   "name": "Marlo Utility Co-ord",
+   "slug": "marlo-utility-co-ord",
+   "brand": "Sable Road",
+   "department": "women",
+   "category": "womens-clothing",
+   "type": "Sets",
+   "description": "A matching overshirt and tapered trouser. Two decisions made in one.",
+   "material": "100% brushed cotton.",
+   "price": 134,
+   "compare_at_price": null,
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 10,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 100,
+   "recency": 240,
+   "colours": [
+    {
+     "name": "Chalk",
+     "hex": "#e9e3d8",
+     "images": [
+      {
+       "id": "1638206824023-4202268b34ad"
+      },
+      {
+       "id": "1638206824094-f7b52ad3c934"
+      },
+      {
+       "id": "1638206824103-855ac4dcd15c"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-019",
+   "name": "Hollis Wool Overcoat",
+   "slug": "hollis-wool-overcoat",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Outerwear",
+   "description": "A knee-length overcoat in dense camel wool, cut with enough room for a roll-neck underneath.",
+   "material": "80% wool, 20% recycled polyamide.",
+   "price": 265,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 405,
+   "recency": 5,
+   "colours": [
+    {
+     "name": "Camel",
+     "hex": "#b98a56",
+     "images": [
+      {
+       "id": "1665832102183-b232574131ff"
+      },
+      {
+       "id": "1665832103026-462c445cad5b"
+      },
+      {
+       "id": "1665832102183-b232574131ff",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-020",
+   "name": "Ashdown City Coat",
+   "slug": "ashdown-city-coat",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Outerwear",
+   "description": "Pale grey, single-breasted and worn best over black. The quiet way to be noticed.",
+   "material": "75% wool, 25% viscose.",
+   "price": 240,
+   "compare_at_price": 320,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [
+    "S",
+    "XXL"
+   ],
+   "stock": 3,
+   "featured": true,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 127,
+   "recency": 67,
+   "colours": [
+    {
+     "name": "Grey",
+     "hex": "#a9abb0",
+     "images": [
+      {
+       "id": "1635205383450-e0fee6fe73c4"
+      },
+      {
+       "id": "1635205383325-aa3e6fb5ba55"
+      },
+      {
+       "id": "1635205383450-e0fee6fe73c4",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-021",
+   "name": "Laurent Double-Breasted Suit",
+   "slug": "laurent-double-breasted-suit",
+   "brand": "Maison Orée",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Tailoring",
+   "description": "A full suit in warm ivory with peak lapels and a fluid, wide-leg trouser.",
+   "material": "100% tropical wool. Half canvas construction.",
+   "price": 385,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 5,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 92,
+   "recency": 232,
+   "colours": [
+    {
+     "name": "Ivory",
+     "hex": "#f3eee3",
+     "images": [
+      {
+       "id": "1795642106333-224e7f5fdefa"
+      },
+      {
+       "id": "1795642106359-ce31639df991"
+      },
+      {
+       "id": "1795642106357-a8e2c35c938f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-022",
+   "name": "Camden Soft Blazer",
+   "slug": "camden-soft-blazer",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Tailoring",
+   "description": "Unlined and unpadded, so it behaves more like a cardigan than a jacket.",
+   "material": "52% cotton, 48% linen.",
+   "price": 168,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 11,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 154,
+   "recency": 94,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1697319501786-8f5dc64326ad"
+      },
+      {
+       "id": "1697319501786-8f5dc64326ad",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1697319501786-8f5dc64326ad",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-023",
+   "name": "Stirling Leather Jacket",
+   "slug": "stirling-leather-jacket",
+   "brand": "Sable Road",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Outerwear",
+   "description": "A clean moto jacket that will look better in five years than it does today.",
+   "material": "100% cowhide, viscose lining.",
+   "price": 320,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 7,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 459,
+   "recency": 59,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1675877879221-871aa9f7c314"
+      },
+      {
+       "id": "1675877879221-871aa9f7c314",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1675877879221-871aa9f7c314",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-024",
+   "name": "Essential Heavy Tee",
+   "slug": "essential-heavy-tee",
+   "brand": "VEYRA Studio",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "T-Shirts",
+   "description": "A substantial cotton tee with a close collar that keeps its shape wash after wash.",
+   "material": "100% combed cotton, 240 gsm.",
+   "price": 32,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 60,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 424,
+   "recency": 24,
+   "colours": [
+    {
+     "name": "White",
+     "hex": "#ffffff",
+     "images": [
+      {
+       "id": "1521572163474-6864f9cf17ab"
+      },
+      {
+       "id": "1576417677416-6ca3adfb5435"
+      },
+      {
+       "id": "1521572163474-6864f9cf17ab",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-025",
+   "name": "Kariba Linen Camp Shirt",
+   "slug": "kariba-linen-camp-shirt",
+   "brand": "Kariba Line",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Shirts",
+   "description": "Cut square and worn loose, in a linen that gets softer every time you take it to the lake.",
+   "material": "100% European linen, garment washed.",
+   "price": 58,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 34,
+   "featured": true,
+   "is_new": true,
+   "best_seller": true,
+   "units_sold": 486,
+   "recency": 286,
+   "colours": [
+    {
+     "name": "Ivory",
+     "hex": "#f3eee3",
+     "images": [
+      {
+       "id": "1713881587420-113c1c43e28a"
+      },
+      {
+       "id": "1713881676551-b16f22ce4719"
+      },
+      {
+       "id": "1713881587420-113c1c43e28a",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.42
+      }
+     ]
+    },
+    {
+     "name": "White",
+     "hex": "#ffffff",
+     "images": [
+      {
+       "id": "1713881604560-085594ed2c3d"
+      },
+      {
+       "id": "1713881604560-085594ed2c3d",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.42
+      }
+     ]
+    },
+    {
+     "name": "Sky",
+     "hex": "#b9c0d8",
+     "images": [
+      {
+       "id": "1713881842156-3d9ef36418cc"
+      },
+      {
+       "id": "1713881842156-3d9ef36418cc",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.42
+      }
+     ]
+    },
+    {
+     "name": "Navy",
+     "hex": "#25324a",
+     "images": [
+      {
+       "id": "1713881649391-a1c8ddaf83cd"
+      },
+      {
+       "id": "1713881649391-a1c8ddaf83cd",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.42
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-026",
+   "name": "Rowan Striped Shirt",
+   "slug": "rowan-striped-shirt",
+   "brand": "Kariba Line",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Shirts",
+   "description": "Earth-toned stripes on a brushed cotton shirt with a soft, unfused collar.",
+   "material": "100% brushed cotton.",
+   "price": 78,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 17,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 111,
+   "recency": 251,
+   "colours": [
+    {
+     "name": "Stripe",
+     "hex": "#8a7a63",
+     "images": [
+      {
+       "id": "1791631064425-0e7e04aa9a95"
+      },
+      {
+       "id": "1791631064348-0337580f80d1"
+      },
+      {
+       "id": "1791631064154-cee0331c8c1e"
+      },
+      {
+       "id": "1791631064238-db745b659500"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-027",
+   "name": "Nyanga Knit Polo",
+   "slug": "nyanga-knit-polo",
+   "brand": "Kariba Line",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Knitwear",
+   "description": "An open-collar polo in fine-gauge knit. Relaxed enough for Sunday, smart enough for Monday.",
+   "material": "70% cotton, 30% silk-touch viscose.",
+   "price": 68,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 21,
+   "featured": false,
+   "is_new": true,
+   "best_seller": true,
+   "units_sold": 416,
+   "recency": 216,
+   "colours": [
+    {
+     "name": "Camel",
+     "hex": "#b98a56",
+     "images": [
+      {
+       "id": "1761956255479-484d7d4fe68a"
+      },
+      {
+       "id": "1761956260682-fe12109d7878"
+      },
+      {
+       "id": "1761956261160-5219e7d7fd52"
+      },
+      {
+       "id": "1761956259746-87f51318d347"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-028",
+   "name": "Soren Merino Roll-Neck",
+   "slug": "soren-merino-roll-neck",
+   "brand": "Maison Orée",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Knitwear",
+   "description": "A slim merino roll-neck in deep burgundy. Layers under tailoring, stands up alone.",
+   "material": "100% extra-fine merino.",
+   "price": 94,
+   "compare_at_price": 120,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 8,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 138,
+   "recency": 78,
+   "colours": [
+    {
+     "name": "Burgundy",
+     "hex": "#6e2232",
+     "images": [
+      {
+       "id": "1642886512785-b5fee9faad7f"
+      },
+      {
+       "id": "1642886512884-529c2fa16aa9"
+      },
+      {
+       "id": "1642886512782-937cd45bdf64"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-029",
+   "name": "Fenn Roll-Neck",
+   "slug": "fenn-roll-neck",
+   "brand": "VEYRA Studio",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Knitwear",
+   "description": "A light roll-neck in the softest ivory, for wearing close to the skin.",
+   "material": "85% cotton, 15% cashmere.",
+   "price": 86,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 14,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 103,
+   "recency": 43,
+   "colours": [
+    {
+     "name": "Ivory",
+     "hex": "#f3eee3",
+     "images": [
+      {
+       "id": "1516914943479-89db7d9ae7f2"
+      },
+      {
+       "id": "1516914943479-89db7d9ae7f2",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.45
+      },
+      {
+       "id": "1516914943479-89db7d9ae7f2",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-030",
+   "name": "Arden Zip Hoodie",
+   "slug": "arden-zip-hoodie",
+   "brand": "VEYRA Studio",
+   "department": "men",
+   "category": "mens-clothing",
+   "type": "Sweats",
+   "description": "A dense, logo-free hoodie with a double-layer hood that sits properly.",
+   "material": "100% loopback cotton, 420 gsm.",
+   "price": 72,
+   "compare_at_price": null,
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sold_out_sizes": [],
+   "stock": 26,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 408,
+   "recency": 8,
+   "colours": [
+    {
+     "name": "Charcoal",
+     "hex": "#3f4144",
+     "images": [
+      {
+       "id": "1677538537484-324385aff147"
+      },
+      {
+       "id": "1677538537484-324385aff147",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.4
+      },
+      {
+       "id": "1677538537484-324385aff147",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-031",
+   "name": "Orbit Court Sneaker",
+   "slug": "orbit-court-sneaker",
+   "brand": "Onde",
+   "department": "unisex",
+   "category": "sneakers",
+   "type": "Sneakers",
+   "description": "White leather, sand suede and a sole that has been kept deliberately plain.",
+   "material": "Leather and suede upper, natural rubber sole.",
+   "price": 118,
+   "compare_at_price": null,
+   "sizes": [
+    "37",
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43",
+    "44"
+   ],
+   "sold_out_sizes": [],
+   "stock": 28,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 470,
+   "recency": 70,
+   "colours": [
+    {
+     "name": "Sand",
+     "hex": "#d9c6a8",
+     "images": [
+      {
+       "id": "1603808033192-082d6919d3e1"
+      },
+      {
+       "id": "1603808033176-9d134e6f2c74"
+      },
+      {
+       "id": "1603808033596-5d1fa1629eae"
+      },
+      {
+       "id": "1603808033587-935942847de4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-032",
+   "name": "Cloud Low Sneaker",
+   "slug": "cloud-low-sneaker",
+   "brand": "Onde",
+   "department": "women",
+   "category": "sneakers",
+   "type": "Sneakers",
+   "description": "Tone-on-tone chalk from lace to sole. The sneaker for people who say they don’t wear sneakers.",
+   "material": "Full-grain leather, padded textile lining.",
+   "price": 124,
+   "compare_at_price": null,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [
+    "36"
+   ],
+   "stock": 19,
+   "featured": true,
+   "is_new": true,
+   "best_seller": true,
+   "units_sold": 435,
+   "recency": 235,
+   "colours": [
+    {
+     "name": "Chalk",
+     "hex": "#e9e3d8",
+     "images": [
+      {
+       "id": "1622760806530-3cb6301c087d"
+      },
+      {
+       "id": "1622760807800-66cf1466fc08"
+      },
+      {
+       "id": "1622760806364-5ccac8096b59"
+      },
+      {
+       "id": "1622760808027-095ea611f657"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-033",
+   "name": "Lyra Pointed Pump",
+   "slug": "lyra-pointed-pump",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "heels",
+   "type": "Heels",
+   "description": "A sharply pointed pump on a 95 mm heel, balanced so you can walk in it as well as stand.",
+   "material": "Polished leather, leather lining.",
+   "price": 132,
+   "compare_at_price": null,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [],
+   "stock": 15,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 400,
+   "recency": 0,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1596703263926-eb0762ee17e4"
+      },
+      {
+       "id": "1596702874230-b5706dfb5bc7"
+      },
+      {
+       "id": "1596702876489-9d11e5806161"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-034",
+   "name": "Adèle Pointed Pump",
+   "slug": "adele-pointed-pump",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "heels",
+   "type": "Heels",
+   "description": "A soft neutral pump that lengthens the leg and disappears into the outfit.",
+   "material": "Patent leather, leather lining.",
+   "price": 102,
+   "compare_at_price": 128,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [],
+   "stock": 6,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 122,
+   "recency": 62,
+   "colours": [
+    {
+     "name": "Blush",
+     "hex": "#dcb1a8",
+     "images": [
+      {
+       "id": "1535043934128-cf0b28d52f95"
+      },
+      {
+       "id": "1535043934128-cf0b28d52f95",
+       "zoom": 1.6,
+       "x": 0.45,
+       "y": 0.45
+      },
+      {
+       "id": "1535043934128-cf0b28d52f95",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-035",
+   "name": "Triad Strappy Heel",
+   "slug": "triad-strappy-heel",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "heels",
+   "type": "Heels",
+   "description": "Three fine straps, one slender heel. Choose your metal.",
+   "material": "Mirror-finish leather, 100 mm heel.",
+   "price": 138,
+   "compare_at_price": null,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [],
+   "stock": 12,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 87,
+   "recency": 227,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1789110519471-74ac17dd1cf6"
+      },
+      {
+       "id": "1789110519274-5613cdc02fb2"
+      }
+     ]
+    },
+    {
+     "name": "Silver",
+     "hex": "#c3c5c8",
+     "images": [
+      {
+       "id": "1789110519282-744f4955e1ba"
+      },
+      {
+       "id": "1789110519500-00ec76088f81"
+      }
+     ]
+    },
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1789110519321-f598dd52c7fd"
+      },
+      {
+       "id": "1789110519321-f598dd52c7fd",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-036",
+   "name": "Paloma Crossover Slide",
+   "slug": "paloma-crossover-slide",
+   "brand": "Kariba Line",
+   "department": "women",
+   "category": "sandals",
+   "type": "Sandals",
+   "description": "Two wide leather straps and a moulded footbed. Summer, solved.",
+   "material": "Vegetable-tanned leather, rubber sole.",
+   "price": 51,
+   "compare_at_price": 64,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [],
+   "stock": 18,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 489,
+   "recency": 89,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1613662632164-7f2b081a5b46"
+      },
+      {
+       "id": "1613662632164-7f2b081a5b46",
+       "zoom": 1.6,
+       "x": 0.35,
+       "y": 0.5
+      },
+      {
+       "id": "1613662632164-7f2b081a5b46",
+       "zoom": 2.1,
+       "x": 0.65,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-037",
+   "name": "Mono Slide",
+   "slug": "mono-slide",
+   "brand": "Onde",
+   "department": "unisex",
+   "category": "sandals",
+   "type": "Sandals",
+   "description": "A monolithic all-black slide with a single smooth strap.",
+   "material": "Smooth leather strap, EVA footbed.",
+   "price": 56,
+   "compare_at_price": null,
+   "sizes": [
+    "37",
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43",
+    "44"
+   ],
+   "sold_out_sizes": [],
+   "stock": 24,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 114,
+   "recency": 254,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1793993534085-5d1ecbf1647a"
+      },
+      {
+       "id": "1793993536134-93f560a05b8a"
+      },
+      {
+       "id": "1793993541212-79d531634527"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-038",
+   "name": "Zambezi Leather Sandal",
+   "slug": "zambezi-leather-sandal",
+   "brand": "Kariba Line",
+   "department": "men",
+   "category": "sandals",
+   "type": "Sandals",
+   "description": "A hardworking two-strap sandal with a contoured sole, made for long, warm days.",
+   "material": "Oiled leather, cork and rubber sole.",
+   "price": 78,
+   "compare_at_price": null,
+   "sizes": [
+    "40",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45"
+   ],
+   "sold_out_sizes": [],
+   "stock": 13,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 79,
+   "recency": 19,
+   "colours": [
+    {
+     "name": "Espresso",
+     "hex": "#43302a",
+     "images": [
+      {
+       "id": "1628375385879-1af64230c2e1"
+      },
+      {
+       "id": "1628375385879-1af64230c2e1",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.75
+      },
+      {
+       "id": "1628375385879-1af64230c2e1",
+       "zoom": 2.1,
+       "x": 0.55,
+       "y": 0.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-039",
+   "name": "Harlow Chelsea Boot",
+   "slug": "harlow-chelsea-boot",
+   "brand": "Harrow & Finch",
+   "department": "women",
+   "category": "boots",
+   "type": "Boots",
+   "description": "A low-heeled ankle boot with a gently almond toe, in soft suede or polished black.",
+   "material": "Suede or calf leather, stacked heel.",
+   "price": 176,
+   "compare_at_price": null,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [],
+   "stock": 10,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 481,
+   "recency": 81,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1605733160314-4fc7dac4bb16"
+      },
+      {
+       "id": "1605733160314-4fc7dac4bb16",
+       "zoom": 1.6,
+       "x": 0.45,
+       "y": 0.5
+      },
+      {
+       "id": "1605733160314-4fc7dac4bb16",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.65
+      }
+     ]
+    },
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1605732440685-d0654d81aa30"
+      },
+      {
+       "id": "1605732440685-d0654d81aa30",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.45
+      },
+      {
+       "id": "1605732440685-d0654d81aa30",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-040",
+   "name": "Nocturne Stiletto Boot",
+   "slug": "nocturne-stiletto-boot",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "boots",
+   "type": "Boots",
+   "description": "A fitted ankle boot on a fine heel. Evening wear, from the ground up.",
+   "material": "Nappa leather, 105 mm heel.",
+   "price": 198,
+   "compare_at_price": null,
+   "sizes": [
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "41"
+   ],
+   "sold_out_sizes": [
+    "41"
+   ],
+   "stock": 5,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 106,
+   "recency": 246,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1605733513549-de9b150bd70d"
+      },
+      {
+       "id": "1605733513549-de9b150bd70d",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1605733513549-de9b150bd70d",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-041",
+   "name": "Alder Lace-Up Boot",
+   "slug": "alder-lace-up-boot",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "boots",
+   "type": "Boots",
+   "description": "A Goodyear-welted boot in grained leather. Resole it, don’t replace it.",
+   "material": "Pebble-grain leather, Goodyear welt.",
+   "price": 210,
+   "compare_at_price": null,
+   "sizes": [
+    "40",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45"
+   ],
+   "sold_out_sizes": [],
+   "stock": 8,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 411,
+   "recency": 11,
+   "colours": [
+    {
+     "name": "Espresso",
+     "hex": "#43302a",
+     "images": [
+      {
+       "id": "1608256246200-53e635b5b65f"
+      },
+      {
+       "id": "1608256255256-411200dde1ee"
+      },
+      {
+       "id": "1608256301056-3806c4970e64"
+      },
+      {
+       "id": "1608256285861-02f5c607e454"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-042",
+   "name": "Conti Horsebit Loafer",
+   "slug": "conti-horsebit-loafer",
+   "brand": "Maison Orée",
+   "department": "men",
+   "category": "loafers",
+   "type": "Loafers",
+   "description": "A burnished loafer with a slim metal bit. Wear without socks, or with very good ones.",
+   "material": "Hand-burnished calf leather.",
+   "price": 158,
+   "compare_at_price": null,
+   "sizes": [
+    "40",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 133,
+   "recency": 273,
+   "colours": [
+    {
+     "name": "Chestnut",
+     "hex": "#7d3f22",
+     "images": [
+      {
+       "id": "1616406432452-07bc5938759d"
+      },
+      {
+       "id": "1616406432452-07bc5938759d",
+       "zoom": 1.6,
+       "x": 0.4,
+       "y": 0.45
+      },
+      {
+       "id": "1616406432452-07bc5938759d",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-043",
+   "name": "Dario Suede Loafer",
+   "slug": "dario-suede-loafer",
+   "brand": "Maison Orée",
+   "department": "men",
+   "category": "loafers",
+   "type": "Loafers",
+   "description": "Buttery suede on a flexible sole, with a slim metal bit.",
+   "material": "Suede upper, leather lining.",
+   "price": 118,
+   "compare_at_price": 148,
+   "sizes": [
+    "40",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45"
+   ],
+   "sold_out_sizes": [],
+   "stock": 0,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 98,
+   "recency": 38,
+   "colours": [
+    {
+     "name": "Camel",
+     "hex": "#b98a56",
+     "images": [
+      {
+       "id": "1676121270762-47c8d3a7b9d5"
+      },
+      {
+       "id": "1676121270762-47c8d3a7b9d5",
+       "zoom": 1.6,
+       "x": 0.35,
+       "y": 0.45
+      },
+      {
+       "id": "1676121270762-47c8d3a7b9d5",
+       "zoom": 2.1,
+       "x": 0.65,
+       "y": 0.45
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-044",
+   "name": "Safari Leather Tote",
+   "slug": "safari-leather-tote",
+   "brand": "Kariba Line",
+   "department": "women",
+   "category": "handbags",
+   "type": "Totes",
+   "description": "A tall, unlined tote in waxed leather that marks and mellows as you use it.",
+   "material": "Waxed full-grain leather. Fits a 13-inch laptop.",
+   "price": 168,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 11,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 403,
+   "recency": 3,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1624687943971-e86af76d57de"
+      },
+      {
+       "id": "1624687943971-e86af76d57de",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.6
+      },
+      {
+       "id": "1624687943971-e86af76d57de",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-045",
+   "name": "Mercer Top-Handle Bag",
+   "slug": "mercer-top-handle-bag",
+   "brand": "Harrow & Finch",
+   "department": "women",
+   "category": "handbags",
+   "type": "Top handles",
+   "description": "A polished everyday holdall with twin handles and a roomy, zipped interior.",
+   "material": "Polished calf leather, brass hardware.",
+   "price": 224,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 6,
+   "featured": true,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 125,
+   "recency": 65,
+   "colours": [
+    {
+     "name": "Chestnut",
+     "hex": "#7d3f22",
+     "images": [
+      {
+       "id": "1691480150204-66dd1eb77391"
+      },
+      {
+       "id": "1691480250099-a63081ecfcb8"
+      },
+      {
+       "id": "1691480150204-66dd1eb77391",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-046",
+   "name": "Mini Camera Crossbody",
+   "slug": "mini-camera-crossbody",
+   "brand": "VEYRA Studio",
+   "department": "unisex",
+   "category": "handbags",
+   "type": "Crossbody",
+   "description": "Phone, cards, keys, lipstick. A compact crossbody for everything that matters.",
+   "material": "Pebbled leather, adjustable strap.",
+   "price": 98,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 23,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 430,
+   "recency": 30,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1620786514684-ff35b5aae55e"
+      },
+      {
+       "id": "1620786514663-8c3f57ffe17c"
+      },
+      {
+       "id": "1620786514669-06e2340fce71"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-047",
+   "name": "Arc Structured Tote",
+   "slug": "arc-structured-tote",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "handbags",
+   "type": "Totes",
+   "description": "A work bag with posture. Structured sides, twin handles and a clean front.",
+   "material": "Saffiano-finish leather, microsuede lining.",
+   "price": 186,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 152,
+   "recency": 92,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1614179689702-355944cd0918"
+      },
+      {
+       "id": "1614179689741-0ebd3f0ff34b"
+      },
+      {
+       "id": "1614179689702-355944cd0918",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-048",
+   "name": "Juno Flap Bag",
+   "slug": "juno-flap-bag",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "handbags",
+   "type": "Top handles",
+   "description": "A neat barrel shape with a turn-lock flap and a detachable strap.",
+   "material": "Smooth calf leather, polished hardware.",
+   "price": 154,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 10,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 117,
+   "recency": 257,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1618274181513-c5b7e595a2e7"
+      },
+      {
+       "id": "1618274181543-076b04f00c1e"
+      }
+     ]
+    },
+    {
+     "name": "Rose",
+     "hex": "#b76a70",
+     "images": [
+      {
+       "id": "1618274199869-89066d856879"
+      },
+      {
+       "id": "1618274199893-032d7339e2f1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-049",
+   "name": "Petal Pleated Bag",
+   "slug": "petal-pleated-bag",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "handbags",
+   "type": "Top handles",
+   "description": "Sculptural pleats that open like a fan. Half bag, half object.",
+   "material": "Pleated recycled satin, rigid handle.",
+   "price": 142,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 7,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 82,
+   "recency": 222,
+   "colours": [
+    {
+     "name": "Pearl",
+     "hex": "#dcdcda",
+     "images": [
+      {
+       "id": "1761646237863-3346a1257e68"
+      },
+      {
+       "id": "1761646237922-274f46f9ea6c"
+      },
+      {
+       "id": "1761646237959-30ae5ad82d36"
+      }
+     ]
+    },
+    {
+     "name": "Champagne",
+     "hex": "#cfb994",
+     "images": [
+      {
+       "id": "1761646238176-b480909e6ba6"
+      },
+      {
+       "id": "1761646238176-b480909e6ba6",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-050",
+   "name": "Dove Satchel",
+   "slug": "dove-satchel",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "handbags",
+   "type": "Top handles",
+   "description": "A small, ladylike satchel in barely-there colour with a slim top handle.",
+   "material": "Grained calf leather.",
+   "price": 172,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 8,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 484,
+   "recency": 84,
+   "colours": [
+    {
+     "name": "Dove",
+     "hex": "#b7b9bd",
+     "images": [
+      {
+       "id": "1683921470299-b8f0f3331657"
+      },
+      {
+       "id": "1683921377994-928bd73b889f"
+      }
+     ]
+    },
+    {
+     "name": "Blush",
+     "hex": "#dcb1a8",
+     "images": [
+      {
+       "id": "1683921590274-a83862cb11c3"
+      },
+      {
+       "id": "1683921590274-a83862cb11c3",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-051",
+   "name": "Marsh Shoulder Bag",
+   "slug": "marsh-shoulder-bag",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "handbags",
+   "type": "Shoulder bags",
+   "description": "A small croc-embossed flap bag on a wide, comfortable strap.",
+   "material": "Croc-embossed calf leather, cotton lining.",
+   "price": 109,
+   "compare_at_price": 136,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 5,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 109,
+   "recency": 49,
+   "colours": [
+    {
+     "name": "Chestnut",
+     "hex": "#7d3f22",
+     "images": [
+      {
+       "id": "1594633313593-bab3825d0caf"
+      },
+      {
+       "id": "1594633313593-bab3825d0caf",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.62
+      },
+      {
+       "id": "1594633313593-bab3825d0caf",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.68
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-052",
+   "name": "Transit Crossbody",
+   "slug": "transit-crossbody",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "handbags",
+   "type": "Crossbody",
+   "description": "A slim, hands-free case with two zipped compartments and an easy strap.",
+   "material": "Full-grain leather, cotton lining.",
+   "price": 104,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 14,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 74,
+   "recency": 214,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1709898838174-83c3e155654c"
+      },
+      {
+       "id": "1709898131972-084f7342eaa0"
+      },
+      {
+       "id": "1709899373206-26c623817a49"
+      },
+      {
+       "id": "1709899629440-64da054379d4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-053",
+   "name": "Rivet Leather Backpack",
+   "slug": "rivet-leather-backpack",
+   "brand": "Sable Road",
+   "department": "unisex",
+   "category": "handbags",
+   "type": "Backpacks",
+   "description": "A grown-up backpack in soft leather with a single front pocket and no visible branding.",
+   "material": "Milled leather, twill lining.",
+   "price": 164,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 12,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 476,
+   "recency": 76,
+   "colours": [
+    {
+     "name": "Terracotta",
+     "hex": "#b4695b",
+     "images": [
+      {
+       "id": "1622560480605-d83c853bc5c3"
+      },
+      {
+       "id": "1622560257067-108402fcedc0"
+      }
+     ]
+    },
+    {
+     "name": "Burgundy",
+     "hex": "#6e2232",
+     "images": [
+      {
+       "id": "1622560480654-d96214fdc887"
+      },
+      {
+       "id": "1622560482379-c9813322e95a"
+      },
+      {
+       "id": "1622560482357-789dc8a50923"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-054",
+   "name": "Meridian Chronograph",
+   "slug": "meridian-chronograph",
+   "brand": "Onde",
+   "department": "men",
+   "category": "watches",
+   "type": "Chronograph",
+   "description": "A cream dial, three registers and a strap that will wear in beautifully.",
+   "material": "42 mm steel case, quartz movement, leather strap.",
+   "price": 245,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 441,
+   "recency": 41,
+   "colours": [
+    {
+     "name": "Espresso",
+     "hex": "#43302a",
+     "images": [
+      {
+       "id": "1542496658-e33a6d0d50f6"
+      },
+      {
+       "id": "1542496658-e33a6d0d50f6",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "1542496658-e33a6d0d50f6",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.28
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-055",
+   "name": "Linear 38",
+   "slug": "linear-38",
+   "brand": "Onde",
+   "department": "unisex",
+   "category": "watches",
+   "type": "Minimal",
+   "description": "A white dial, thin markers and nothing else. Time, without the noise.",
+   "material": "38 mm steel case, quartz movement, leather strap.",
+   "price": 145,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 16,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 406,
+   "recency": 6,
+   "colours": [
+    {
+     "name": "Taupe",
+     "hex": "#a8958a",
+     "images": [
+      {
+       "id": "1524592094714-0f0654e20314"
+      },
+      {
+       "id": "1524592094714-0f0654e20314",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.55
+      },
+      {
+       "id": "1524592094714-0f0654e20314",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-056",
+   "name": "Eclipse Watch",
+   "slug": "eclipse-watch",
+   "brand": "Onde",
+   "department": "men",
+   "category": "watches",
+   "type": "Minimal",
+   "description": "A matte black dial on warm tan leather, or blacked out completely.",
+   "material": "41 mm matte steel case, quartz movement.",
+   "price": 165,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 12,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 128,
+   "recency": 268,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1565530557873-14ab8a68a85b"
+      },
+      {
+       "id": "1565530557873-14ab8a68a85b",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "1565530557873-14ab8a68a85b",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.25
+      }
+     ]
+    },
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1565531185009-b89c734b9719"
+      },
+      {
+       "id": "1565531185009-b89c734b9719",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "1565531185009-b89c734b9719",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-057",
+   "name": "Savanna Wood Watch",
+   "slug": "savanna-wood-watch",
+   "brand": "Kariba Line",
+   "department": "unisex",
+   "category": "watches",
+   "type": "Bracelet",
+   "description": "An angular bracelet watch in two-tone timber. No two grains are alike.",
+   "material": "Sandalwood case and bracelet, quartz movement.",
+   "price": 168,
+   "compare_at_price": 210,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 4,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 93,
+   "recency": 33,
+   "colours": [
+    {
+     "name": "Chestnut",
+     "hex": "#7d3f22",
+     "images": [
+      {
+       "id": "1771734038906-f046f89967d1"
+      },
+      {
+       "id": "1771734038750-ff6269568e38"
+      },
+      {
+       "id": "1771734038693-f6100136d7c1"
+      },
+      {
+       "id": "1771734038910-162d5c912fd3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-058",
+   "name": "Rosé Slim Watch",
+   "slug": "rose-slim-watch",
+   "brand": "Onde",
+   "department": "women",
+   "category": "watches",
+   "type": "Minimal",
+   "description": "A fine rose-toned case with a pale dial and an even paler strap.",
+   "material": "34 mm rose-tone case, quartz movement, leather strap.",
+   "price": 138,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 13,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 155,
+   "recency": 295,
+   "colours": [
+    {
+     "name": "Blush",
+     "hex": "#dcb1a8",
+     "images": [
+      {
+       "id": "1580226223521-5412ec88237a"
+      },
+      {
+       "id": "1580226223521-5412ec88237a",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.45
+      },
+      {
+       "id": "1580226223521-5412ec88237a",
+       "zoom": 2.1,
+       "x": 0.45,
+       "y": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-059",
+   "name": "Heritage Dress Watch",
+   "slug": "heritage-dress-watch",
+   "brand": "Maison Orée",
+   "department": "men",
+   "category": "watches",
+   "type": "Dress",
+   "description": "Slim, silver and correct. A proper dress watch on a black strap.",
+   "material": "39 mm steel case, sapphire crystal, leather strap.",
+   "price": 295,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 5,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 120,
+   "recency": 60,
+   "colours": [
+    {
+     "name": "Silver",
+     "hex": "#c3c5c8",
+     "images": [
+      {
+       "id": "1717157197005-b851de4abc63"
+      },
+      {
+       "id": "1717157197005-b851de4abc63",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "1717157197005-b851de4abc63",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-060",
+   "name": "Halo Pendant",
+   "slug": "halo-pendant",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "jewellery",
+   "type": "Necklaces",
+   "description": "A smooth open ring on a fine snake chain. Simple enough to never take off.",
+   "material": "18k gold-plated brass, 45 cm chain.",
+   "price": 64,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 20,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 425,
+   "recency": 25,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1783541507490-edb026e2a961"
+      },
+      {
+       "id": "1783541507490-edb026e2a961",
+       "zoom": 1.6,
+       "x": 0.55,
+       "y": 0.65
+      },
+      {
+       "id": "1783541507490-edb026e2a961",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-061",
+   "name": "Cord Chain",
+   "slug": "cord-chain",
+   "brand": "Sable Road",
+   "department": "unisex",
+   "category": "jewellery",
+   "type": "Necklaces",
+   "description": "A weighty, flat-linked chain that sits right on the collarbone.",
+   "material": "18k gold-plated steel, 50 cm.",
+   "price": 118,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": true,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 147,
+   "recency": 87,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1771734065116-61e16b353ded"
+      },
+      {
+       "id": "1771734065116-61e16b353ded",
+       "zoom": 1.6,
+       "x": 0.4,
+       "y": 0.5
+      },
+      {
+       "id": "1771734065116-61e16b353ded",
+       "zoom": 2.1,
+       "x": 0.35,
+       "y": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-062",
+   "name": "Fold Hoops",
+   "slug": "fold-hoops",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "jewellery",
+   "type": "Earrings",
+   "description": "Two metals folded into one generous hoop.",
+   "material": "Gold and rhodium-plated brass.",
+   "price": 52,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 17,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 112,
+   "recency": 252,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1615655114865-4cc1bda5901e"
+      },
+      {
+       "id": "1615655096345-61a54750068d"
+      },
+      {
+       "id": "1615655114865-4cc1bda5901e",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.45
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-063",
+   "name": "Droplet Earrings",
+   "slug": "droplet-earrings",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "jewellery",
+   "type": "Earrings",
+   "description": "Polished, liquid-looking drops that catch the light every time you turn your head.",
+   "material": "18k gold-plated brass, silver posts.",
+   "price": 48,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 25,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 417,
+   "recency": 17,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1727990865600-91f8cb8b0168"
+      },
+      {
+       "id": "1727990864588-757416bf8062"
+      },
+      {
+       "id": "1727990865472-bcc8f35ef1a4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-064",
+   "name": "Tidal Pearl Earrings",
+   "slug": "tidal-pearl-earrings",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "jewellery",
+   "type": "Earrings",
+   "description": "Baroque freshwater pearls, each one slightly and pleasingly different.",
+   "material": "Freshwater pearl, gold-plated silver.",
+   "price": 58,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 14,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 139,
+   "recency": 279,
+   "colours": [
+    {
+     "name": "Pearl",
+     "hex": "#dcdcda",
+     "images": [
+      {
+       "id": "1682822749969-61a63203c501"
+      },
+      {
+       "id": "1682822801057-d05f74a07a2f"
+      },
+      {
+       "id": "1682822749969-61a63203c501",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-065",
+   "name": "Shoreline Pearl Ring",
+   "slug": "shoreline-pearl-ring",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "jewellery",
+   "type": "Rings",
+   "description": "Fine stacked bands holding a trio of small pearls.",
+   "material": "Gold-plated sterling silver, freshwater pearl.",
+   "price": 72,
+   "compare_at_price": null,
+   "sizes": [
+    "50",
+    "52",
+    "54",
+    "56"
+   ],
+   "sold_out_sizes": [],
+   "stock": 8,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 104,
+   "recency": 44,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1748679451503-f0d7f150817b"
+      },
+      {
+       "id": "1748679451184-97ddab571605"
+      },
+      {
+       "id": "1748679451857-2a25d0808857"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-066",
+   "name": "Everyday Ring Set",
+   "slug": "everyday-ring-set",
+   "brand": "VEYRA Studio",
+   "department": "women",
+   "category": "jewellery",
+   "type": "Rings",
+   "description": "Slim bands made to be mixed, stacked and occasionally lost in coat pockets.",
+   "material": "Gold-plated sterling silver.",
+   "price": 45,
+   "compare_at_price": 56,
+   "sizes": [
+    "50",
+    "52",
+    "54",
+    "56"
+   ],
+   "sold_out_sizes": [],
+   "stock": 11,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 69,
+   "recency": 9,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1631982690223-8aa4be0a2497"
+      },
+      {
+       "id": "1631982686092-e6561a853187"
+      },
+      {
+       "id": "1631982690223-8aa4be0a2497",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.45
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-067",
+   "name": "Rue Sunglasses",
+   "slug": "rue-sunglasses",
+   "brand": "VEYRA Studio",
+   "department": "unisex",
+   "category": "sunglasses",
+   "type": "Sunglasses",
+   "description": "A half-rim black frame with lightly graduated lenses.",
+   "material": "Acetate frame, UV400 lenses.",
+   "price": 78,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 22,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 471,
+   "recency": 71,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1584036553516-bf83210aa16c"
+      },
+      {
+       "id": "1584036553516-bf83210aa16c",
+       "zoom": 1.6,
+       "x": 0.4,
+       "y": 0.5
+      },
+      {
+       "id": "1584036553516-bf83210aa16c",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.52
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-068",
+   "name": "Mira Oversized Sunglasses",
+   "slug": "mira-oversized-sunglasses",
+   "brand": "Maison Orée",
+   "department": "women",
+   "category": "sunglasses",
+   "type": "Sunglasses",
+   "description": "Large, softly squared and tinted like late afternoon.",
+   "material": "Bio-acetate frame, gradient UV400 lenses.",
+   "price": 86,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 13,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 96,
+   "recency": 236,
+   "colours": [
+    {
+     "name": "Champagne",
+     "hex": "#cfb994",
+     "images": [
+      {
+       "id": "1508296695146-257a814070b4"
+      },
+      {
+       "id": "1508296695146-257a814070b4",
+       "zoom": 1.6,
+       "x": 0.4,
+       "y": 0.5
+      },
+      {
+       "id": "1508296695146-257a814070b4",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-069",
+   "name": "Siesta Tortoise Sunglasses",
+   "slug": "siesta-tortoise-sunglasses",
+   "brand": "Kariba Line",
+   "department": "unisex",
+   "category": "sunglasses",
+   "type": "Sunglasses",
+   "description": "Warm tortoiseshell with deep brown lenses for strong midday sun.",
+   "material": "Acetate frame, polarised UV400 lenses.",
+   "price": 92,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 15,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 61,
+   "recency": 201,
+   "colours": [
+    {
+     "name": "Tortoise",
+     "hex": "#6f4325",
+     "images": [
+      {
+       "id": "1760446031507-ed534e0f9605"
+      },
+      {
+       "id": "1760446032400-506ec8963e6a"
+      },
+      {
+       "id": "1760446031507-ed534e0f9605",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-070",
+   "name": "Orbis Round Sunglasses",
+   "slug": "orbis-round-sunglasses",
+   "brand": "Sable Road",
+   "department": "unisex",
+   "category": "sunglasses",
+   "type": "Sunglasses",
+   "description": "Round dark lenses with a slim keyhole bridge.",
+   "material": "Acetate frame, UV400 lenses.",
+   "price": 74,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 18,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 123,
+   "recency": 63,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1587310311582-aa7610e90826"
+      },
+      {
+       "id": "1587310311582-aa7610e90826",
+       "zoom": 1.6,
+       "x": 0.4,
+       "y": 0.5
+      },
+      {
+       "id": "1587310311582-aa7610e90826",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-071",
+   "name": "Sol Square Aviator",
+   "slug": "sol-square-aviator",
+   "brand": "Sable Road",
+   "department": "unisex",
+   "category": "sunglasses",
+   "type": "Sunglasses",
+   "description": "A squared-off aviator with fine gold wire and amber lenses.",
+   "material": "Metal frame, gradient UV400 lenses.",
+   "price": 66,
+   "compare_at_price": 88,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 7,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 88,
+   "recency": 28,
+   "colours": [
+    {
+     "name": "Gold",
+     "hex": "#c9a253",
+     "images": [
+      {
+       "id": "1589642380614-4a8c2147b857"
+      },
+      {
+       "id": "1589642380614-4a8c2147b857",
+       "zoom": 1.6,
+       "x": 0.45,
+       "y": 0.5
+      },
+      {
+       "id": "1589642380614-4a8c2147b857",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.45
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-072",
+   "name": "Bridle Leather Belt",
+   "slug": "bridle-leather-belt",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "belts",
+   "type": "Belts",
+   "description": "One length of thick leather and a solid square buckle.",
+   "material": "English bridle leather, 35 mm.",
+   "price": 42,
+   "compare_at_price": null,
+   "sizes": [
+    "80 cm",
+    "90 cm",
+    "100 cm",
+    "110 cm"
+   ],
+   "sold_out_sizes": [],
+   "stock": 27,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 490,
+   "recency": 90,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1666723043169-22e29545675c"
+      },
+      {
+       "id": "1666723043169-22e29545675c",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "1666723043169-22e29545675c",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-073",
+   "name": "Woven Leather Belt",
+   "slug": "woven-leather-belt",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "belts",
+   "type": "Belts",
+   "description": "Hand-braided, so every point is a belt hole.",
+   "material": "Braided calf leather, 30 mm.",
+   "price": 46,
+   "compare_at_price": null,
+   "sizes": [
+    "80 cm",
+    "90 cm",
+    "100 cm",
+    "110 cm"
+   ],
+   "sold_out_sizes": [],
+   "stock": 12,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 115,
+   "recency": 55,
+   "colours": [
+    {
+     "name": "Espresso",
+     "hex": "#43302a",
+     "images": [
+      {
+       "id": "1711443982852-b3df5c563448"
+      },
+      {
+       "id": "1711443982852-b3df5c563448",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.45
+      },
+      {
+       "id": "1711443982852-b3df5c563448",
+       "zoom": 2.1,
+       "x": 0.55,
+       "y": 0.65
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-074",
+   "name": "Field Belt",
+   "slug": "field-belt",
+   "brand": "Sable Road",
+   "department": "unisex",
+   "category": "belts",
+   "type": "Belts",
+   "description": "A wide olive belt with an antiqued buckle.",
+   "material": "Waxed leather, 40 mm.",
+   "price": 30,
+   "compare_at_price": 38,
+   "sizes": [
+    "80 cm",
+    "90 cm",
+    "100 cm",
+    "110 cm"
+   ],
+   "sold_out_sizes": [],
+   "stock": 10,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 80,
+   "recency": 20,
+   "colours": [
+    {
+     "name": "Olive",
+     "hex": "#5c5f45",
+     "images": [
+      {
+       "id": "1752386223406-b3d94092d790"
+      },
+      {
+       "id": "1752386223406-b3d94092d790",
+       "zoom": 1.6,
+       "x": 0.55,
+       "y": 0.5
+      },
+      {
+       "id": "1752386223406-b3d94092d790",
+       "zoom": 2.1,
+       "x": 0.35,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-075",
+   "name": "Grain Bifold Wallet",
+   "slug": "grain-bifold-wallet",
+   "brand": "Harrow & Finch",
+   "department": "men",
+   "category": "wallets",
+   "type": "Wallets",
+   "description": "A slim bifold that will take on the shape of your pocket.",
+   "material": "Vegetable-tanned leather. Six card slots.",
+   "price": 48,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 21,
+   "featured": true,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 482,
+   "recency": 82,
+   "colours": [
+    {
+     "name": "Tan",
+     "hex": "#b8733a",
+     "images": [
+      {
+       "id": "1628483211662-9bcc692c46dc"
+      },
+      {
+       "id": "1628483211662-9bcc692c46dc",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.45
+      },
+      {
+       "id": "1628483211662-9bcc692c46dc",
+       "zoom": 2.1,
+       "x": 0.35,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-076",
+   "name": "Card Sleeve",
+   "slug": "card-sleeve",
+   "brand": "VEYRA Studio",
+   "department": "unisex",
+   "category": "wallets",
+   "type": "Wallets",
+   "description": "Four cards, folded notes, no bulk.",
+   "material": "Pebbled calf leather.",
+   "price": 32,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 33,
+   "featured": false,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 107,
+   "recency": 247,
+   "colours": [
+    {
+     "name": "Black",
+     "hex": "#1a1a1a",
+     "images": [
+      {
+       "id": "1601592996763-f05c9c80a7f1"
+      },
+      {
+       "id": "1601592996763-f05c9c80a7f1",
+       "zoom": 1.6,
+       "x": 0.45,
+       "y": 0.45
+      },
+      {
+       "id": "1601592996763-f05c9c80a7f1",
+       "zoom": 2.1,
+       "x": 0.6,
+       "y": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-077",
+   "name": "Harbour Bifold",
+   "slug": "harbour-bifold",
+   "brand": "Onde",
+   "department": "men",
+   "category": "wallets",
+   "type": "Wallets",
+   "description": "A deep navy bifold with a full-length note section.",
+   "material": "Smooth calf leather. Eight card slots.",
+   "price": 54,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 9,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 72,
+   "recency": 12,
+   "colours": [
+    {
+     "name": "Navy",
+     "hex": "#25324a",
+     "images": [
+      {
+       "id": "1579014134953-1580d7f123f3"
+      },
+      {
+       "id": "1579014135336-204aa2f9a7b5"
+      },
+      {
+       "id": "1579014134953-1580d7f123f3",
+       "zoom": 1.7,
+       "x": 0.5,
+       "y": 0.55
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-078",
+   "name": "Panama Straw Hat",
+   "slug": "panama-straw-hat",
+   "brand": "Kariba Line",
+   "department": "unisex",
+   "category": "hats-and-scarves",
+   "type": "Hats",
+   "description": "Tightly woven straw with a tan leather band. Bring your own veranda.",
+   "material": "Toquilla straw, leather band.",
+   "price": 62,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 12,
+   "featured": true,
+   "is_new": true,
+   "best_seller": false,
+   "units_sold": 134,
+   "recency": 274,
+   "colours": [
+    {
+     "name": "Sand",
+     "hex": "#d9c6a8",
+     "images": [
+      {
+       "id": "1752014364743-e80acc2c9b6e"
+      },
+      {
+       "id": "1752014364743-e80acc2c9b6e",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.35
+      },
+      {
+       "id": "1752014364743-e80acc2c9b6e",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-079",
+   "name": "Wren Felt Hat",
+   "slug": "wren-felt-hat",
+   "brand": "Sable Road",
+   "department": "women",
+   "category": "hats-and-scarves",
+   "type": "Hats",
+   "description": "A soft, wide brim in dusty rose wool felt.",
+   "material": "100% wool felt.",
+   "price": 68,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 8,
+   "featured": false,
+   "is_new": false,
+   "best_seller": false,
+   "units_sold": 99,
+   "recency": 39,
+   "colours": [
+    {
+     "name": "Blush",
+     "hex": "#dcb1a8",
+     "images": [
+      {
+       "id": "1548652035-16d4cacff1e6"
+      },
+      {
+       "id": "1548652035-16d4cacff1e6",
+       "zoom": 1.6,
+       "x": 0.5,
+       "y": 0.3
+      },
+      {
+       "id": "1548652035-16d4cacff1e6",
+       "zoom": 2.1,
+       "x": 0.5,
+       "y": 0.45
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-080",
+   "name": "Ribbed Beanie",
+   "slug": "ribbed-beanie",
+   "brand": "VEYRA Studio",
+   "department": "unisex",
+   "category": "hats-and-scarves",
+   "type": "Hats",
+   "description": "A chunky rib with a deep turn-up.",
+   "material": "50% wool, 50% recycled acrylic.",
+   "price": 28,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 40,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 404,
+   "recency": 4,
+   "colours": [
+    {
+     "name": "Sand",
+     "hex": "#d9c6a8",
+     "images": [
+      {
+       "id": "1775805043561-832a11d75870"
+      },
+      {
+       "id": "1775805043556-cac2163574ea"
+      },
+      {
+       "id": "1775805043471-102a8653952f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "style_code": "VY-081",
+   "name": "Liquid Silk Scarf",
+   "slug": "liquid-silk-scarf",
+   "brand": "Atelier Noor",
+   "department": "women",
+   "category": "hats-and-scarves",
+   "type": "Scarves",
+   "description": "A generous square of heavy ivory silk, for neck, hair or handbag.",
+   "material": "100% mulberry silk twill, 90 × 90 cm.",
+   "price": 54,
+   "compare_at_price": null,
+   "sizes": [
+    "One size"
+   ],
+   "sold_out_sizes": [],
+   "stock": 16,
+   "featured": false,
+   "is_new": false,
+   "best_seller": true,
+   "units_sold": 466,
+   "recency": 66,
+   "colours": [
+    {
+     "name": "Ivory",
+     "hex": "#f3eee3",
+     "images": [
+      {
+       "id": "1606259458027-54d2a728b6ab"
+      },
+      {
+       "id": "1606259457951-2aad1ee3ecf2"
+      },
+      {
+       "id": "1606259457945-67dc66271ee6"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "collections": [
+  {
+   "slug": "everyday-essentials",
+   "title": "Everyday Essentials",
+   "intro": "The quiet pieces you will wear most.",
+   "photo_id": "1601379327928-bedfaf9da2d0",
+   "focus": "",
+   "listed": true,
+   "products": [
+    "essential-heavy-tee",
+    "tamsin-straight-jean",
+    "halden-cable-knit",
+    "fenn-roll-neck",
+    "cloud-low-sneaker",
+    "mini-camera-crossbody",
+    "linear-38",
+    "card-sleeve",
+    "rhea-tailored-blazer",
+    "bridle-leather-belt"
+   ]
+  },
+  {
+   "slug": "streetwear-edit",
+   "title": "Streetwear Edit",
+   "intro": "Loose fits and good sneakers.",
+   "photo_id": "1684283377169-e3dcfec7790c",
+   "focus": "50% 25%",
+   "listed": true,
+   "products": [
+    "arden-zip-hoodie",
+    "stirling-leather-jacket",
+    "orbit-court-sneaker",
+    "ribbed-beanie",
+    "transit-crossbody",
+    "essential-heavy-tee",
+    "marlo-utility-co-ord",
+    "mono-slide",
+    "orbis-round-sunglasses",
+    "cord-chain"
+   ]
+  },
+  {
+   "slug": "the-minimalist",
+   "title": "The Minimalist Collection",
+   "intro": "Black, ivory, and the space between.",
+   "photo_id": "1654512697681-8434b50096dd",
+   "focus": "50% 25%",
+   "listed": true,
+   "products": [
+    "noor-column-dress",
+    "maren-oversized-blazer",
+    "laurent-double-breasted-suit",
+    "arc-structured-tote",
+    "lyra-pointed-pump",
+    "linear-38",
+    "fenn-roll-neck",
+    "ashdown-city-coat",
+    "isola-open-collar-mini-dress",
+    "liquid-silk-scarf"
+   ]
+  },
+  {
+   "slug": "weekend-looks",
+   "title": "Weekend Looks",
+   "intro": "Linen, leather sandals, nowhere to be.",
+   "photo_id": "1772714601004-23b94ae3913d",
+   "focus": "50% 40%",
+   "listed": true,
+   "products": [
+    "kariba-linen-camp-shirt",
+    "nyanga-knit-polo",
+    "calla-off-shoulder-blouse",
+    "palma-off-shoulder-mini",
+    "paloma-crossover-slide",
+    "zambezi-leather-sandal",
+    "panama-straw-hat",
+    "safari-leather-tote",
+    "siesta-tortoise-sunglasses",
+    "tamsin-straight-jean"
+   ]
+  },
+  {
+   "slug": "statement-accessories",
+   "title": "Statement Accessories",
+   "intro": "One good thing, worn boldly.",
+   "photo_id": "1689193502879-362660fad4a8",
+   "focus": "50% 30%",
+   "listed": true,
+   "products": [
+    "petal-pleated-bag",
+    "juno-flap-bag",
+    "fold-hoops",
+    "cord-chain",
+    "mira-oversized-sunglasses",
+    "triad-strappy-heel",
+    "eclipse-watch",
+    "wren-felt-hat",
+    "tidal-pearl-earrings",
+    "halo-pendant"
+   ]
+  },
+  {
+   "slug": "trending-now",
+   "title": "Trending now",
+   "intro": "The homepage edit, chosen and ordered by hand so each row reads as a set.",
+   "photo_id": "",
+   "focus": "",
+   "listed": false,
+   "products": [
+    "elia-relaxed-suit-jacket",
+    "juno-flap-bag",
+    "hollis-wool-overcoat",
+    "triad-strappy-heel",
+    "solene-draped-maxi-dress",
+    "orbit-court-sneaker",
+    "kariba-linen-camp-shirt",
+    "petal-pleated-bag"
+   ]
+  }
+ ]
+}

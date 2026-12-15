@@ -30,6 +30,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py seed_catalogue
 .venv\Scripts\python manage.py runserver 127.0.0.1:8000
 ```
 
@@ -69,13 +70,21 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Email verification and password-reset links are signed, expire after 3 hours and work once. In development the emails are printed in the backend's console.
 - **Google sign-in** is built but hidden until configured. Create an OAuth client ID of type *Web application* in Google Cloud Console, add your site under *Authorised JavaScript origins* (for example `http://localhost:5183`), and set `GOOGLE_OAUTH_CLIENT_ID` in `backend/.env`. No client secret is needed.
 
+## Catalogue
+
+- Categories (a tree, each with its own attributes and default size chart), brands, products, colours with their photographs, and size variants live in PostgreSQL. Stock is counted per colour and size.
+- A product moves through **draft → pending review → approved or rejected → published → archived**. Only published products in active categories reach the shop, search, collections and recommendations. Reviewers (the `products.moderate` capability) can preview the rest.
+- Size guides use VEYRA's standard charts, set per category, and a product can choose another chart. Products can also carry their own garment measurements per size, stored in centimetres and shown in centimetres or inches.
+- Search, filters, sorting and paging run on the server. Search finds word beginnings, plurals and unaccented spellings ("cafe" finds "Café").
+- **Seed data:** `manage.py seed_catalogue` loads 81 sample products from fictional brands with Unsplash photography and invented stock levels, all marked `is_seed`. Running it again updates them in place. `manage.py seed_catalogue --remove` deletes them and keeps categories and size charts. The command refuses to run with `DEBUG` off unless given `--allow-production`.
+- Until the staff dashboard (Step 14), products, categories and size charts are edited in the Django admin at `/django-admin/`. Staff API endpoints for categories, size charts and the review queue are under `/api/v1/manage/catalogue/`.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.
 
 | Feature | Today | Real version in |
 | --- | --- | --- |
-| Catalogue | 81 sample products in `frontend/src/data/` | Step 3 |
 | Bag and wishlist | Browser storage only | Step 6 |
 | Orders and payments | Saved in the browser; nothing is charged | Step 7 |
 | Newsletter and contact forms | Nothing is sent | Step 12 |

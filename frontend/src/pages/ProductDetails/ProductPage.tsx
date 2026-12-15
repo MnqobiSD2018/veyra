@@ -2,11 +2,11 @@ import { centreInView } from '@/utils/scroll';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { Product } from '@/types';
+import type { Product, ProductDetail } from '@/types';
 import { categoryPages } from '@/data/categories';
 import { FREE_DELIVERY_FROM } from '@/data/checkout';
-import { getProductBySlug } from '@/data/products';
-import { completeTheLook, relatedProducts } from '@/services/catalogue';
+import { fetchProduct, fetchRecommendations } from '@/services/catalogue';
+import { useApi } from '@/hooks/useApi';
 import { useAddToBag } from '@/hooks/useAddToBag';
 import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { useTitle } from '@/hooks/useTitle';
@@ -14,6 +14,9 @@ import { AddToBagButton } from '@/components/cart/AddToBagButton';
 import { QuantitySelector } from '@/components/cart/QuantitySelector';
 import { Accordion } from '@/components/common/Accordion';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
+import { Button } from '@/components/common/Button';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ProductGridSkeleton } from '@/components/common/LoadingSkeleton';
 import { Photo } from '@/components/common/Photo';
 import { SectionHead } from '@/components/common/SectionHead';
 import { ColourSwatches } from '@/components/product/ColourSwatches';
@@ -29,9 +32,21 @@ import { EASE } from '@/utils/motion';
 import { cn } from '@/utils/cn';
 
 export default function ProductPage() {
-  const { slug } = useParams();
-  const product = getProductBySlug(slug);
-  return product ? <ProductView key={product.id} product={product} /> : <NotFoundPage />;
+  const { slug = '' } = useParams();
+  const { data: product, error, notFound, retry } = useApi(() => fetchProduct(slug), [slug]);
+  if (notFound) return <NotFoundPage />;
+  if (error) return <EmptyState as="h1" title="We couldn’t load this piece" text={error.message}><Button onClick={retry}>Try again</Button></EmptyState>;
+  if (!product || product.slug !== slug) return <ProductSkeleton />;
+  return <ProductView key={product.id} product={product} />;
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="shell grid gap-x-12 gap-y-7 pt-12 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] xl:gap-x-20" role="status" aria-label="Loading">
+      <div className="skeleton aspect-[4/5]" />
+      <div><div className="skeleton h-4 w-24" /><div className="skeleton mt-3 h-11 w-3/4" /><div className="skeleton mt-4 h-6 w-20" /><div className="skeleton mt-8 h-24" /><div className="skeleton mt-8 h-12" /></div>
+    </div>
+  );
 }
 
 const homeFor = (p: Product) => (p.group === 'clothing' ? categoryPages[p.department === 'men' ? 'men' : 'women'] : categoryPages[p.group]);
@@ -45,12 +60,17 @@ const fitNotes: Record<Product['group'], string> = {
   accessories: 'See the size guide for measurements where sizes are offered.',
 };
 
-function ProductView({ product: p }: { product: Product }) {
+function ProductView({ product: p }: { product: ProductDetail }) {
   useTitle(p.name);
   const [params, setParams] = useSearchParams();
   const colour = p.colours.find((c) => c.name === params.get('colour')) ?? p.colours[0];
   const oneSize = p.sizes.length === 1;
   const [size, setSize] = useState<string | null>(oneSize ? p.sizes[0] : null);
+  const left = (s: string) => p.variants.find((v) => v.colour === colour.name && v.size === s)?.stock ?? 0;
+  // A size chosen in one colour may be gone in the next.
+  useEffect(() => { if (size && !oneSize && left(size) === 0) setSize(null); }, [colour.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recs = useApi(() => fetchRecommendations(p.slug), [p.slug]);
+  const hasGuide = !oneSize && !!(p.sizeChart || p.measurements);
   const [quantity, setQuantity] = useState(1);
   const [guide, setGuide] = useState(false);
   const [needsSize, setNeedsSize] = useState(false);
@@ -115,15 +135,15 @@ function ProductView({ product: p }: { product: Product }) {
             <div ref={sizes} className="mt-5">
               <div className="mb-1 flex items-center justify-between text-sm">
                 <p><span className="text-soft">Size:</span> <span className="font-medium">{size ?? 'Select'}</span></p>
-                <button type="button" onClick={() => setGuide(true)} className="link-drawn relative my-2 before:absolute before:-inset-x-2 before:-inset-y-2.5">Size guide</button>
+                {hasGuide && <button type="button" onClick={() => setGuide(true)} className="link-drawn relative my-2 before:absolute before:-inset-x-2 before:-inset-y-2.5">Size guide</button>}
               </div>
-              <SizeSelector product={p} selected={size} onSelect={(s) => { setSize(s); setNeedsSize(false); }} />
+              <SizeSelector product={p} colour={colour.name} selected={size} onSelect={(s) => { setSize(s); setNeedsSize(false); }} />
               <AnimatePresence>{needsSize && <motion.p role="alert" className="overflow-hidden text-sm text-sale" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}><span className="block pt-2">Select a size to add this to your bag.</span></motion.p>}</AnimatePresence>
             </div>
           )}
 
           <div className="mt-6 flex gap-3">
-            {!soldOut && <QuantitySelector value={quantity} max={Math.min(p.stock, 10)} onChange={setQuantity} label={p.name} />}
+            {!soldOut && <QuantitySelector value={quantity} max={Math.max(1, Math.min(size ? left(size) : p.stock, 10))} onChange={setQuantity} label={p.name} />}
             <div ref={mainButton} className="flex-1"><AddToBagButton label={soldOut ? 'Sold out' : 'Add to bag'} disabled={soldOut} onAdd={add} className="min-h-[3.125rem]" /></div>
           </div>
           <p className={cn('mt-3.5 flex items-center gap-2.5 text-sm', p.stockStatus === 'low-stock' ? 'text-sale' : 'text-soft')}>
@@ -134,21 +154,24 @@ function ProductView({ product: p }: { product: Product }) {
           <div className="mt-8 border-t border-line">
             <Accordion title="Product details" defaultOpen>
               <p>{p.material}</p>
-              <p className="mt-2">Style {p.id.toUpperCase()}, {p.type}, {colour.name}.</p>
+              {Object.keys(p.attributes).length > 0 && <dl className="mt-2">{Object.entries(p.attributes).map(([k, v]) => <div key={k}><dt className="inline">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>}
+              <p className="mt-2">Style {p.styleCode}, {p.type}, {colour.name}.</p>
             </Accordion>
-            <Accordion title="Size and fit"><p>{fitNotes[p.group]}</p>{!oneSize && <button type="button" onClick={() => setGuide(true)} className="link-drawn mt-3 text-ink">Open the size guide</button>}</Accordion>
+            <Accordion title="Size and fit"><p>{fitNotes[p.group]}</p>{hasGuide && <button type="button" onClick={() => setGuide(true)} className="link-drawn mt-3 text-ink">Open the size guide</button>}</Accordion>
             <Accordion title="Delivery information"><p>Nationwide courier takes 2 to 4 working days and costs $8, or nothing on orders over ${FREE_DELIVERY_FROM}. Harare next-day delivery is $5. Collection is free.</p></Accordion>
             <Accordion title="Returns policy"><p>Return unworn pieces within 14 days for a refund or exchange. Earrings can only be returned if faulty. <Link to="/info/returns" className="link-drawn text-ink">Read the full policy</Link></p></Accordion>
           </div>
         </div>
       </div>
 
-      <Rail title="Complete the look" products={completeTheLook(p)} />
-      <Rail title="You may also like" products={relatedProducts(p)} />
+      {recs.data ? <>
+        {recs.data.completeTheLook.length > 0 && <Rail title="Complete the look" products={recs.data.completeTheLook} />}
+        {recs.data.related.length > 0 && <Rail title="You may also like" products={recs.data.related} />}
+      </> : recs.loading && <section className="shell pt-20 lg:pt-28" aria-hidden><ProductGridSkeleton count={4} /></section>}
       {recent.length > 0 && <Rail title="Recently viewed" products={recent} />}
       <div className="h-20 lg:h-28" />
 
-      {!oneSize && <SizeGuide product={p} open={guide} onClose={() => setGuide(false)} />}
+      {hasGuide && <SizeGuide product={p} open={guide} onClose={() => setGuide(false)} />}
 
       <AnimatePresence>
         {sticky && !soldOut && (

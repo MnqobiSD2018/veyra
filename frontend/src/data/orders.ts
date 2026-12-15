@@ -1,5 +1,4 @@
 import type { Order, OrderItem, OrderStage } from '@/types';
-import { getProductBySlug } from './products';
 
 export const stages: { id: OrderStage; label: string; note: string }[] = [
   { id: 'placed', label: 'Order Placed', note: 'We have your order.' },
@@ -16,9 +15,16 @@ const ago = (days: number, hour = 10) => {
   d.setHours(hour, 24, 0, 0);
   return d.toISOString();
 };
+/** The pieces in the sample orders: style code, first colour and price when the samples were written. */
+const PIECES: Record<string, [id: string, colour: string, price: number]> = {
+  'elia-relaxed-suit-jacket': ['vy-001', 'Sand', 198],
+  'kariba-linen-camp-shirt': ['vy-025', 'Ivory', 58],
+  'linear-38': ['vy-055', 'Taupe', 145],
+  'lyra-pointed-pump': ['vy-033', 'Black', 132],
+};
 const item = (slug: string, size: string, quantity = 1, colour?: string): OrderItem => {
-  const p = getProductBySlug(slug)!;
-  return { productId: p.id, colour: colour ?? p.colours[0].name, size, quantity, unitPrice: p.price };
+  const [productId, first, unitPrice] = PIECES[slug];
+  return { productId, colour: colour ?? first, size, quantity, unitPrice };
 };
 const customer = { fullName: 'Sample Customer', email: 'sample@veyra.example', phone: '077 000 0000' };
 const address = { line1: '12 Sample Avenue', suburb: 'Avondale', city: 'Harare' };

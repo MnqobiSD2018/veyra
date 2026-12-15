@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Plus, X } from 'lucide-react';
 import type { Product } from '@/types';
+import { variantStock } from '@/utils/stock';
 import { useAddToBag } from '@/hooks/useAddToBag';
 import { Photo } from '@/components/common/Photo';
 import { WishlistButton } from '@/components/wishlist/WishlistButton';
@@ -80,7 +81,7 @@ export function ProductCard({ product: p, sizes = '(min-width:1280px) 23vw, (min
               </div>
               <div className="grid grid-cols-3 gap-1">
                 {p.sizes.map((s) => {
-                  const out = p.soldOutSizes.includes(s);
+                  const out = variantStock(p, colourName, s) <= 0;
                   return <button key={s} type="button" disabled={out} onClick={() => add(s)} aria-label={`Size ${s}${out ? ', sold out' : ''}`} className="min-h-10 border border-line text-[13px] whitespace-nowrap transition-colors hover:border-ink hover:bg-ink hover:text-paper disabled:border-transparent disabled:bg-transparent disabled:text-muted/70 disabled:line-through">{s}</button>;
                 })}
               </div>

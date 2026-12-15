@@ -3,6 +3,7 @@ import type { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useFlight } from '@/context/FlightContext';
 import { useToast } from '@/context/ToastContext';
+import { variantStock } from '@/utils/stock';
 
 interface Request { product: Product; colour: string; size: string; quantity?: number; from?: Element | null }
 
@@ -15,7 +16,8 @@ export function useAddToBag() {
   return useCallback(({ product, colour, size, quantity = 1, from }: Request): boolean => {
     const added = add(product, colour, size, quantity);
     if (added === 0) {
-      toast(`All ${product.stock} in stock are already in your bag.`);
+      const left = variantStock(product, colour, size);
+      toast(left ? `All ${left} in ${colour}, size ${size}, are already in your bag.` : `${colour} in size ${size} is sold out.`);
       return false;
     }
     const image = (product.colours.find((c) => c.name === colour) ?? product.colours[0]).images[0];

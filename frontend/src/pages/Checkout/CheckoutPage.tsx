@@ -1,5 +1,6 @@
 import { focusFirstError } from '@/utils/scroll';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, LoaderCircle } from 'lucide-react';
@@ -41,7 +42,7 @@ function validate(f: Form, collect: boolean): Errors {
 export default function CheckoutPage() {
   useTitle('Checkout');
   const navigate = useNavigate();
-  const { lines, subtotal, clear } = useCart();
+  const { lines, subtotal, clear, loading: bagLoading } = useCart();
   const { user, addresses } = useAuth();
   const { toast } = useToast();
   const saved = addresses.find((a) => a.isDefault) ?? addresses[0];
@@ -76,7 +77,7 @@ export default function CheckoutPage() {
   const total = subtotal + fee;
   const errors = useMemo(() => (attempted ? validate(form, collect) : {}), [attempted, form, collect]);
 
-  if (!lines.length && !placed.current) return <Navigate to="/cart" replace />;
+  if (!lines.length && !placed.current) return bagLoading ? <LoadingSkeleton /> : <Navigate to="/cart" replace />;
 
   const bind = (name: keyof Form) => ({ name, value: form[name], error: errors[name], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [name]: e.target.value })) });
 

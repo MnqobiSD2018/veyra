@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Order } from '@/types';
 import { stageIndex, stages } from '@/data/orders';
-import { getProduct } from '@/data/products';
+import { useProductLookup } from '@/hooks/useProductLookup';
 import { getOrders } from '@/services/orders';
 import { useTitle } from '@/hooks/useTitle';
 import { Photo } from '@/components/common/Photo';
@@ -16,6 +16,7 @@ export default function OrderHistory() {
 
 export function OrderRow({ order: o }: { order: Order }) {
   const count = o.items.reduce((n, i) => n + i.quantity, 0);
+  const { get: getProduct } = useProductLookup(o.items.slice(0, 2).map((i) => i.productId));
   return (
     <li className="border-b border-line">
       <Link to={`/account/orders/${o.id}`} className="group flex items-center gap-4 py-5 sm:gap-6">

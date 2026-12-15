@@ -34,6 +34,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "apps.core",
     "apps.accounts",
+    "apps.catalogue",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -87,8 +88,12 @@ CSRF_COOKIE_DOMAIN = env("CSRF_COOKIE_DOMAIN", default=None)
 
 # Links in emails (verify email, reset password) point at the storefront.
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5183").rstrip("/")
+
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VEYRA <no-reply@veyra.local>")
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # reset and verification links expire after 3 hours
+
+# Catalogue: a product with this many pieces or fewer left is shown as "Low stock".
+LOW_STOCK_THRESHOLD = env.int("LOW_STOCK_THRESHOLD", default=5)
 
 # Google sign-in (ID-token flow). Only the public client ID is needed; empty means "not configured".
 GOOGLE_OAUTH_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="")

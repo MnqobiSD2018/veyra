@@ -1,6 +1,8 @@
 import { homeCategories } from '@/data/categories';
-import { bestSellers, newArrivals, trending } from '@/services/catalogue';
+import { fetchHome } from '@/services/catalogue';
+import { useApi } from '@/hooks/useApi';
 import { useTitle } from '@/hooks/useTitle';
+import { ProductGridSkeleton } from '@/components/common/LoadingSkeleton';
 import { SectionHead } from '@/components/common/SectionHead';
 import { CategoryCard } from '@/components/product/CategoryCard';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
@@ -10,12 +12,10 @@ import { EditorialBanner } from './EditorialBanner';
 import { Hero } from './Hero';
 import { Newsletter } from './Newsletter';
 
-const trendingNow = trending();
-const arrivals = newArrivals().filter((p) => !trendingNow.includes(p)).slice(0, 12);
-const popular = bestSellers().filter((p) => !trendingNow.includes(p)).slice(0, 8);
-
 export function HomePage() {
   useTitle();
+  // The rows come in one request; the server makes sure no piece appears in two of them.
+  const { data } = useApi(fetchHome, []);
   const [women, men, ...rest] = homeCategories;
   return (
     <>
@@ -37,17 +37,17 @@ export function HomePage() {
 
       <section className="shell pt-20 lg:pt-32">
         <SectionHead title="TRENDING NOW" to="/shop" linkLabel="View all" />
-        <ProductGrid products={trendingNow} />
+        {data ? <ProductGrid products={data.trending} /> : <ProductGridSkeleton />}
       </section>
 
-      <div className="pt-20 lg:pt-32"><ProductCarousel title="New arrivals" products={arrivals} to="/new" /></div>
+      {data && data.newArrivals.length > 0 && <div className="pt-20 lg:pt-32"><ProductCarousel title="New arrivals" products={data.newArrivals} to="/new" /></div>}
 
       <EditorialBanner />
       <Collections />
 
       <section className="shell pt-20 lg:pt-32">
         <SectionHead title="Best sellers" to="/shop?sort=best-selling" />
-        <ProductGrid products={popular} />
+        {data ? <ProductGrid products={data.bestSellers} /> : <ProductGridSkeleton />}
       </section>
 
       <Newsletter />
