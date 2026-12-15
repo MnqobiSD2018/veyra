@@ -1,0 +1,160 @@
+# VEYRA 2.0 build plan
+
+This plan splits the VEYRA 2.0 specification (Parts 1–36) into 16 steps. Each step:
+
+- ends with something that runs and has been tested;
+- is committed and pushed to GitHub before the next step starts;
+- is ticked off here, with notes on anything left pending.
+
+Steps are ordered by dependency. Inventory and pricing come before the cart and checkout because Part 36 says the cart and checkout must use them. The POS comes right after checkout, so both sales channels share the same stock rules from the start.
+
+Legend: ☐ not started · ◐ in progress · ☑ done · ⏸ waiting on external credentials
+
+---
+
+## Stage A: Foundation
+
+### Step 1: Audit and restructure ☑
+*Parts 1, 2 (structure), 22 (env files)*
+- Audit the current storefront: pages, components, mock data, and localStorage state.
+- Move the React app into `frontend/` without changing how it looks or works.
+- Create `backend/` (Django 5 + DRF) with `config/` split into base, dev and prod settings, plus `.env.example`.
+- Create the local PostgreSQL database `veyra` and wire up CORS and the `/api/v1/` prefix.
+- Add a health endpoint and OpenAPI docs at `/api/v1/docs/`.
+- **Test:** the frontend still builds, behaves as it does today and calls the backend health endpoint. Django checks and migrations pass.
+
+### Step 2: Accounts, roles and authentication ☐
+*Parts 3, 12 (role model), 15 (auth)*
+- Custom `User` model (email login) with roles: Customer, Seller, and the staff roles. Granular permissions.
+- Register, log in and log out using HttpOnly JWT cookies with refresh and CSRF protection. Password reset, email verification (console email in dev) and rate limiting.
+- Google OAuth via `django-allauth` ⏸ (needs Google client ID and secret).
+- Public sign-up can only create customers or pending sellers.
+- Connect the existing Login, Register and Account pages to the API.
+- **Test:** API tests for registration, login, refresh, roles and blocked privilege escalation, plus a browser test of the real pages.
+
+### Step 3: Categories, products, variants and size charts ☐
+*Parts 2 (products, categories), 5 (sections A, D, E), 16*
+- Category tree and attributes managed by admins. Products with colours, sizes, variants and per-colour images.
+- Optional measurements in cm or inches, per size. Size charts (VEYRA defaults and custom).
+- Product status workflow: draft → pending → approved/rejected → published → archived.
+- Seed command that turns today's 30+ mock products into clearly labelled seed data.
+- Connect the shop, search, filters, product detail, colour switching and size chart to the API, then remove mock data from live flows.
+- **Test:** API tests for filtering, search and visibility (unapproved products hidden). Browser test of the storefront.
+
+### Step 4: Unified inventory ☐
+*Parts 2 (inventory), 27, 33*
+- Inventory location, per-variant records (on hand, reserved, damaged, available) and an append-only movement ledger.
+- Initial stock, restock, adjustment with a reason, damaged stock, and returns classified before they go back on sale.
+- Row locking so stock can never go negative.
+- **Test:** concurrency test showing two buyers cannot both take the last unit (Scenario C groundwork), and ledger tests.
+
+### Step 5: Central pricing and markup ☐
+*Parts 28, 31.3*
+- Seller supplier price, admin markup (percentage or fixed), retail price, price history, change requests and approval that is tracked separately from product approval.
+- All prices calculated on the backend with Decimal and a fixed rounding rule.
+- **Test:** Scenario D ($10 supplier price + 30% markup = $13 everywhere). The seller cannot change the retail price.
+
+## Stage B: Commerce
+
+### Step 6: Cart and wishlist ☐
+*Parts 2 (cart, wishlist), 8*
+- Server-side cart (one cart can hold several sellers) and wishlist, with the guest cart merged in at login.
+- Connect the existing bag drawer, add-to-bag animation and wishlist pages without changing their look.
+- **Test:** API and browser tests. Stale prices and stock are corrected on the server.
+
+### Step 7: Checkout, orders, shipping and payments ☐
+*Parts 8–10, 29, 30.5*
+- One parent order with a suborder per seller. Immutable price snapshots on every line. Stock reserved and released atomically.
+- Delivery zones, methods and fees, worked out per seller suborder.
+- Payment provider layer: a "manual / bank transfer" provider that works today, a Paynow Zimbabwe adapter ⏸ (needs merchant integration ID and key), and idempotent webhooks. An order is only paid after the payment is verified.
+- Double-entry financial ledger.
+- **Test:** Scenarios B, E (payment side) and F. Webhook replay is ignored.
+
+### Step 8: Seller POS ☐
+*Parts 26, 33 (POS)*
+- POS screen (product grid on one side, current sale on the other) using the shared inventory and approved prices.
+- Idempotent checkout, receipts (print and PDF), transaction history, and authorised reversals.
+- Store staff roles: owner, manager, cashier, inventory assistant.
+- POS takings are recorded separately from VEYRA's online money.
+- **Test:** Scenarios A, C (POS against online), G and H.
+
+### Step 9: Fulfilment, settlements and payouts ☐
+*Parts 9 (payouts), 29.3–29.5, 30*
+- Seller order flow: accept, confirm stock, prepare, dispatch with tracking, delivered.
+- Settlement records and release rules that admins can configure. A payout is only marked paid when the amount, method and reference are recorded.
+- Seller payout details, with sensitive fields masked.
+- Customer order timeline with each seller's shipment shown separately.
+- **Test:** Scenarios E (settlement), F (fulfilment) and I.
+
+## Stage C: Marketplace features
+
+### Step 10: Seller onboarding and image pipeline ☐
+*Parts 3 (seller sign-up), 2 (sellers), 6*
+- Seller application with documents, then admin approval, rejection or suspension.
+- Image upload checks (type, size, resolution, blur and duplicate checks with Pillow). The original upload is always kept.
+- Image provider layer: a local Pillow provider (crop to 3:4, resize, optimise) and a Photoroom adapter ⏸ (needs API key).
+- Background processing through a simple task queue. Image moderation statuses.
+- **Test:** upload → process → moderate. Originals are kept after reprocessing.
+
+### Step 11: The $2 Edit, promotions and reviews ☐
+*Parts 7, 2 (promotions, reviews)*
+- Deal submissions showing the seller's expected earnings. Admin approval and scheduling. The $2 price is enforced at checkout. Deals expire automatically and are removed when sold out. Funding model: VEYRA, the seller, or shared.
+- Coupons, campaigns and flash sales. Verified-purchase reviews with moderation.
+- `/the-2-edit` landing page and homepage section.
+- **Test:** the $2 Deals journey from Part 21.
+
+### Step 12: Notifications, support and content ☐
+*Parts 14, 2 (support, content), 11 (content management)*
+- In-app and email notifications with user preferences.
+- Support tickets, disputes and refund requests.
+- Admin-managed homepage hero, banners, FAQs and legal pages, wired into the existing storefront.
+- **Test:** notifications fire at each order and approval step. Content edits appear on the site.
+
+## Stage D: Dashboards
+
+### Step 13: Seller dashboard ☐
+*Parts 5, 32*
+- Seller pages: overview, products (the multi-section listing form, with drag-and-drop image upload and reordering), variants and stock, inventory and stock movements, orders and fulfilment, POS and its transactions, analytics, earnings and settlements, staff, store settings, reviews, promotions and support.
+- Online and POS figures are always shown separately.
+- **Test:** the seller journey from Part 21, at all responsive widths.
+
+### Step 14: Super Admin dashboard ☐
+*Parts 4, 11, 12, 31*
+- Custom React admin with all 17 sidebar sections: seller and product moderation, image moderation, the pricing queue, orders, the settlements desk, customers, the $2 Edit, categories, inventory overview, POS overview, fulfilment monitoring, support, content, staff and roles, settings, and audit logs.
+- Every sensitive action is written to the audit log.
+- **Test:** the administrator journey from Part 21. Each staff role can only do what it is allowed to.
+
+### Step 15: Analytics and reports ☐
+*Parts 4 (analytics), 13, 34*
+- Recharts dashboards for revenue, sales, customers, sellers, products, orders, and POS against online sales.
+- Date ranges, comparison with the previous period, and empty states. All figures come from real records.
+- Exports to CSV, Excel and PDF.
+- **Test:** chart totals match the database totals, and exports open correctly.
+
+## Stage E: Release
+
+### Step 16: QA, security and handover ☐
+*Parts 15, 19 (responsive), 21, 22, 25*
+- Run every scenario in Parts 21 and 35 end to end.
+- Responsive pass at 320, 375, 768, 1024 and 1440px. Security review.
+- Production settings, cloud storage for images, deployment guide, super admin setup and README.
+- **Test:** the acceptance checklist in Part 25.
+
+---
+
+## External credentials (can be added later; nothing is blocked)
+
+| Service | Needed for | Until then |
+|---|---|---|
+| Google OAuth client | Google sign-in | Email and password sign-in works; the Google button explains it isn't configured |
+| Paynow Zimbabwe merchant keys | Online card and mobile money | Manual / bank transfer provider, confirmed by finance staff |
+| Photoroom API key | Background removal | Local Pillow processing: crop, resize and optimise only |
+| SMTP / email service | Real emails | Emails are printed to the console in development |
+| Cloud storage (e.g. S3 or Cloudinary) | Production images | Local media folder in development |
+
+## Progress log
+
+| Step | Status | Commit | Notes |
+|---|---|---|---|
+| 1 | ☑ | see git log | Storefront moved to `frontend/`; Django 6.1 + DRF backend with custom user model, split settings, JSON error format, health check, Swagger docs; local PostgreSQL 18 database `veyra`; API client with Vite proxy. 10 backend tests pass; storefront unchanged and checked in the browser with the API both running and stopped. |
+| 2 | ☐ | | |

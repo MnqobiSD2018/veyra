@@ -1,6 +1,23 @@
+# Frontend
 node_modules
 dist
 *.local
-.env*
+
+# Secrets: real env files are never committed; the examples are.
+.env
+.env.*
+!.env.example
+
+# Backend
+.venv/
+__pycache__/
+*.py[cod]
+backend/media/*
+!backend/media/.gitkeep
+backend/staticfiles/
+.coverage
+htmlcov/
+
+# Misc
 *.log
 .DS_Store

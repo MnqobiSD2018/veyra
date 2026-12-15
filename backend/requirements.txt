@@ -1,0 +1,8 @@
+Django>=6.1,<6.2
+djangorestframework>=3.18,<3.19
+django-cors-headers>=4.9,<5
+django-environ>=0.14,<0.15
+django-filter>=26.2
+drf-spectacular>=0.30,<0.31
+psycopg[binary]>=3.3,<3.4
+pillow>=13.0,<14
