@@ -1,5 +1,5 @@
 import { focusFirstError } from '@/utils/scroll';
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, LoaderCircle } from 'lucide-react';
@@ -52,6 +52,17 @@ export default function CheckoutPage() {
     firstName: user?.firstName ?? '', lastName: user?.lastName ?? '', email: user?.email ?? '', phone: user?.phone || saved?.phone || '',
     line1: saved?.line1 ?? '', suburb: saved?.suburb ?? '', city: saved?.city ?? '', instructions: '',
   });
+  // The account loads from the server after a page refresh: fill any still-empty fields once it arrives.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !user) return;
+    prefilled.current = true;
+    const from: Partial<Form> = {
+      firstName: user.firstName, lastName: user.lastName, email: user.email, phone: user.phone || saved?.phone,
+      line1: saved?.line1, suburb: saved?.suburb, city: saved?.city,
+    };
+    setForm((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v || from[k as keyof Form] || ''])) as Form);
+  }, [user, saved]);
   const [attempted, setAttempted] = useState(false);
   const [deliveryId, setDeliveryId] = useState('standard');
   const [paymentId, setPaymentId] = useState(paymentMethods[0].id);

@@ -23,7 +23,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ⏸ waiting on externa
 - Add a health endpoint and OpenAPI docs at `/api/v1/docs/`.
 - **Test:** the frontend still builds, behaves as it does today and calls the backend health endpoint. Django checks and migrations pass.
 
-### Step 2: Accounts, roles and authentication ☐
+### Step 2: Accounts, roles and authentication ☑
 *Parts 3, 12 (role model), 15 (auth)*
 - Custom `User` model (email login) with roles: Customer, Seller, and the staff roles. Granular permissions.
 - Register, log in and log out using HttpOnly JWT cookies with refresh and CSRF protection. Password reset, email verification (console email in dev) and rate limiting.
@@ -157,4 +157,5 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ⏸ waiting on externa
 | Step | Status | Commit | Notes |
 |---|---|---|---|
 | 1 | ☑ | see git log | Storefront moved to `frontend/`; Django 6.1 + DRF backend with custom user model, split settings, JSON error format, health check, Swagger docs; local PostgreSQL 18 database `veyra`; API client with Vite proxy. 10 backend tests pass; storefront unchanged and checked in the browser with the API both running and stopped. |
-| 2 | ☐ | | |
+| 2 | ☑ | see git log | Custom user with account type and staff roles mapped to capabilities (`roles.py`) and `HasCapability` permission class; session sign-in in an HttpOnly cookie with CSRF on login/register; register, login and logout, "keep me signed in", password change and reset, email verification, rate limits, Argon2 hashing; Google sign-in via a verified ID token (built and tested with mocks, hidden until `GOOGLE_OAUTH_CLIENT_ID` is set ⏸); addresses API with one default per user. Frontend login, register, forgot/reset password, verify email, profile, settings and addresses use the API. 55 backend tests; browser-tested at 320–1440px. Seller sign-up moves to Step 10 with seller onboarding. Audit logging of these events comes with the audit app in Step 14 (security events are logged to the `veyra.security` logger for now). |
+| 3 | ☐ | | |

@@ -44,11 +44,29 @@ export interface CartLineRef { key: string; productId: string; colour: string; s
 export interface CartLine extends CartLineRef { product: Product; image: Shot; lineTotal: number; max: number }
 
 export interface Address {
-  id: string; label: string; fullName: string; phone: string;
+  id: number; label: string; fullName: string; phone: string;
   line1: string; suburb: string; city: string; isDefault: boolean;
 }
+/** An address being written; `id` is missing until the server saves it. */
+export type AddressDraft = Omit<Address, 'id'> & { id?: number };
 
-export interface User { firstName: string; lastName: string; email: string; phone: string }
+export type AccountType = 'customer' | 'seller' | 'staff';
+
+/** The signed-in user, as the API describes them. Roles and capabilities are decided by the server. */
+export interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  accountType: AccountType;
+  staffRoles: string[];
+  capabilities: string[];
+  emailVerified: boolean;
+  hasPassword: boolean;
+  dateJoined: string;
+}
 
 export type OrderStage = 'placed' | 'confirmed' | 'processing' | 'dispatched' | 'delivered';
 

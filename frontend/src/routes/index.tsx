@@ -16,6 +16,9 @@ const CheckoutPage = lazy(() => import('@/pages/Checkout/CheckoutPage'));
 const ConfirmationPage = lazy(() => import('@/pages/Checkout/ConfirmationPage'));
 const LoginPage = lazy(() => import('@/pages/Auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/Auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/pages/Auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/pages/Auth/ResetPasswordPage'));
+const VerifyEmailPage = lazy(() => import('@/pages/Auth/VerifyEmailPage'));
 const TrackPage = lazy(() => import('@/pages/Orders/TrackPage'));
 const InfoPage = lazy(() => import('@/pages/Info/InfoPage'));
 const account = () => import('@/pages/Account');
@@ -47,6 +50,9 @@ export const router = createBrowserRouter([
       { path: '/order-confirmation/:id', element: <ConfirmationPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/verify-email', element: <VerifyEmailPage /> },
       { path: '/track', element: <TrackPage /> },
       { path: '/info/:slug', element: <InfoPage /> },
       { path: '/new-arrivals', element: <Navigate to="/new" replace /> },

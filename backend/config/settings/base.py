@@ -22,6 +22,7 @@ DJANGO_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
 ]
 THIRD_PARTY_APPS = [
     "rest_framework",
@@ -72,6 +73,33 @@ DATABASES["default"]["ATOMIC_REQUESTS"] = False
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DATABASE_CONN_MAX_AGE", default=60)
 
 AUTH_USER_MODEL = "accounts.User"
+
+# Sign-in uses Django's server-side sessions in an HttpOnly cookie, not tokens in browser storage.
+# Sessions can be revoked instantly (logout, suspension, password change) and the browser's JavaScript
+# can never read the cookie. The CSRF cookie is readable on purpose: the app echoes it in a header.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30  # "Keep me signed in": 30 days; otherwise until the browser closes
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = env("SESSION_COOKIE_SAMESITE", default="Lax")
+CSRF_COOKIE_SAMESITE = env("CSRF_COOKIE_SAMESITE", default="Lax")
+CSRF_COOKIE_HTTPONLY = False
+SESSION_COOKIE_DOMAIN = env("SESSION_COOKIE_DOMAIN", default=None)
+CSRF_COOKIE_DOMAIN = env("CSRF_COOKIE_DOMAIN", default=None)
+
+# Links in emails (verify email, reset password) point at the storefront.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5183").rstrip("/")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VEYRA <no-reply@veyra.local>")
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # reset and verification links expire after 3 hours
+
+# Google sign-in (ID-token flow). Only the public client ID is needed; empty means "not configured".
+GOOGLE_OAUTH_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="")
+# Argon2 (memory-hard, OWASP's first choice) for new passwords; older hashes still verify and are
+# upgraded automatically the next time that user signs in.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
@@ -119,6 +147,10 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": env("THROTTLE_ANON", default="120/min"),
         "user": env("THROTTLE_USER", default="600/min"),
+        # Per-IP limits on sign-in endpoints, against password guessing and email flooding.
+        "auth_login": env("THROTTLE_AUTH_LOGIN", default="10/min"),
+        "auth_register": env("THROTTLE_AUTH_REGISTER", default="10/hour"),
+        "auth_email": env("THROTTLE_AUTH_EMAIL", default="5/hour"),
     },
     "COERCE_DECIMAL_TO_STRING": True,
 }

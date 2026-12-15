@@ -4,10 +4,13 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.accounts.api.urls import account_urls, auth_urls
 from apps.core.views import api_not_found
 
 api_v1 = [
     path("", include("apps.core.urls")),
+    path("auth/", include(auth_urls)),
+    path("account/", include(account_urls)),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

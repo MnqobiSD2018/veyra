@@ -1,25 +1,32 @@
 import type { User } from '@/types';
+import { api } from './api';
 
 /**
- * Simulated sign-in. This is NOT authentication: there is no server, nothing is verified,
- * and passwords are deliberately discarded rather than stored. Replace `authService` with
- * calls to a real backend (sessions, password hashing, rate limiting) before launch.
+ * Accounts, backed by the VEYRA API (Django sessions in an HttpOnly cookie).
+ * Nothing about the session is stored in the browser's own storage; the server is the only source of truth.
  */
-export interface AuthService {
-  login: (email: string, password: string) => Promise<User>;
-  register: (user: User, password: string) => Promise<User>;
+
+interface UserEnvelope { user: User | null }
+
+export interface Registration {
+  firstName: string; lastName: string; email: string; phone: string;
+  password: string; passwordConfirm: string; acceptTerms: boolean;
 }
 
-const wait = () => new Promise((r) => setTimeout(r, 700));
+export interface ProfileUpdate { firstName?: string; lastName?: string; email?: string; phone?: string; currentPassword?: string }
 
-export const authService: AuthService = {
-  async login(email) {
-    await wait();
-    const local = email.split('@')[0].replace(/[^a-z]+/gi, ' ').trim().split(' ')[0] || 'Guest';
-    return { firstName: local[0].toUpperCase() + local.slice(1), lastName: '', email, phone: '' };
-  },
-  async register(user) {
-    await wait();
-    return user;
-  },
+export const authService = {
+  config: () => api.get<{ googleClientId: string | null }>('auth/config/'),
+  me: async () => (await api.get<UserEnvelope>('auth/me/')).user,
+  login: async (email: string, password: string, remember: boolean) => (await api.post<UserEnvelope>('auth/login/', { email, password, remember })).user!,
+  register: async (data: Registration) => (await api.post<UserEnvelope>('auth/register/', data)).user!,
+  google: async (credential: string) => (await api.post<UserEnvelope>('auth/google/', { credential })).user!,
+  logout: () => api.post<void>('auth/logout/'),
+  updateProfile: async (data: ProfileUpdate) => (await api.patch<UserEnvelope>('auth/me/', data)).user!,
+  changePassword: (currentPassword: string, newPassword: string) => api.post<void>('auth/password/change/', { currentPassword, newPassword }),
+  requestPasswordReset: (email: string) => api.post<void>('auth/password/reset/', { email }),
+  confirmPasswordReset: (uid: string, token: string, password: string, passwordConfirm: string) =>
+    api.post<void>('auth/password/reset/confirm/', { uid, token, password, passwordConfirm }),
+  verifyEmail: async (uid: string, token: string) => (await api.post<UserEnvelope>('auth/email/verify/', { uid, token })).user,
+  resendVerification: () => api.post<void>('auth/email/verify/resend/'),
 };
