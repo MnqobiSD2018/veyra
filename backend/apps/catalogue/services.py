@@ -15,6 +15,7 @@ from django.utils import timezone
 from rest_framework.exceptions import APIException
 
 from apps.inventory.models import InventoryRecord
+from apps.pricing.models import PricingStatus, ProductPricing
 
 from .models import Collection, Product, ProductColour, ProductImage, ProductStatus, ProductVariant
 
@@ -78,6 +79,9 @@ def transition(product: Product, action: str, actor, note: str = "") -> Product:
         problems = missing_for_review(product)
         if problems:
             raise IncompleteProduct(" ".join(problems))
+    # Product review and pricing review are separate; a product goes on sale only when both are done.
+    if action == "publish" and not ProductPricing.objects.filter(product=product, status=PricingStatus.APPROVED).exists():
+        raise IncompleteProduct("Approve the price in Pricing before publishing.")
 
     now = timezone.now()
     product.status = target
@@ -149,11 +153,12 @@ def search_score(terms: list[str]):
 # ---------------------------------------------------------------- what shoppers see
 
 def storefront_products() -> QuerySet[Product]:
-    """Published products in active categories, with their total stock."""
+    """Published products in active categories with an approved (not suspended) price, with their total stock."""
     # Available = on hand - reserved, summed over the shared inventory records (Step 4).
     stock = (InventoryRecord.objects.filter(variant__product=OuterRef("pk")).values("variant__product")
              .annotate(n=Sum(F("on_hand") - F("reserved"))).values("n"))
-    return (Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True)
+    return (Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True,
+                                   pricing__status=PricingStatus.APPROVED, price__isnull=False)
             .annotate(stock_total=Coalesce(Subquery(stock, output_field=IntegerField()), 0))
             .annotate(has_stock=ExpressionWrapper(Q(stock_total__gt=0), output_field=BooleanField())))
 

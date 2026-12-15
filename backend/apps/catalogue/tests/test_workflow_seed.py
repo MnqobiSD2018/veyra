@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 from io import StringIO
 
 from django.contrib.auth import get_user_model
@@ -9,6 +10,7 @@ from rest_framework.test import APIClient
 
 from apps.catalogue.management.commands.seed_catalogue import SEED_FILE
 from apps.inventory.models import InventoryMovement, InventoryRecord
+from apps.pricing.models import PriceHistory
 from apps.catalogue.models import Brand, Category, Collection, Product, ProductColour, ProductStatus, ProductVariant, SizeChart
 
 from . import factories as f
@@ -136,6 +138,7 @@ class SeedTests(TestCase):
     def test_stock_and_sold_out_sizes_preserved(self):
         for item in self.data["products"]:
             p = Product.objects.get(style_code=item["style_code"])
+            self.assertEqual((p.pricing.status, p.price), ("approved", Decimal(str(item["price"]))), p.name)
             records = InventoryRecord.objects.filter(variant__product=p)
             self.assertEqual(records.aggregate(n=Sum("on_hand"))["n"], item["stock"], p.name)
             for size in item["sold_out_sizes"]:
@@ -152,6 +155,8 @@ class SeedTests(TestCase):
         self.assertFalse(Brand.objects.filter(is_seed=True).exists())
         self.assertFalse(ProductVariant.objects.exclude(product=mine).exists())
         self.assertFalse(InventoryMovement.objects.exclude(product=mine).exists(), "seed stock history goes with the seed")
+        self.assertFalse(PriceHistory.objects.exclude(product=mine).exists(), "seed price history goes with the seed")
+        self.assertTrue(PriceHistory.objects.filter(product=mine).exists())
         self.assertTrue(InventoryMovement.objects.filter(product=mine).exists(), "everyone else's history stays")
 
 
@@ -165,7 +170,8 @@ class AdminPageTests(TestCase):
         for url in ["/django-admin/catalogue/product/", f"/django-admin/catalogue/product/{p.pk}/change/",
                     "/django-admin/catalogue/product/add/", "/django-admin/catalogue/category/", "/django-admin/catalogue/sizechart/",
                     "/django-admin/catalogue/collection/add/", "/django-admin/inventory/inventoryrecord/",
-                    "/django-admin/inventory/inventorymovement/", "/django-admin/inventory/inventorylocation/", f"/django-admin/catalogue/productcolour/{p.colours.first().pk}/change/"]:
+                    "/django-admin/inventory/inventorymovement/", "/django-admin/inventory/inventorylocation/", "/django-admin/pricing/productpricing/", "/django-admin/pricing/pricerequest/",
+                    "/django-admin/pricing/pricehistory/", "/django-admin/pricing/markuprule/", f"/django-admin/catalogue/productcolour/{p.colours.first().pk}/change/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_admin_action_uses_the_workflow(self):

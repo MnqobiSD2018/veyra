@@ -36,6 +36,7 @@ LOCAL_APPS = [
     "apps.accounts",
     "apps.catalogue",
     "apps.inventory",
+    "apps.pricing",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -97,6 +98,11 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # reset and verification links expire afte
 LOW_STOCK_THRESHOLD = env.int("LOW_STOCK_THRESHOLD", default=5)
 # How long an online order may hold stock while the customer pays.
 STOCK_RESERVATION_MINUTES = env.int("STOCK_RESERVATION_MINUTES", default=30)
+# Pricing: the markup proposed when no markup rule applies, and the margins (VEYRA's share of the retail price)
+# flagged as unusually low or high for a second look.
+PRICING_DEFAULT_MARKUP_PERCENT = env.int("PRICING_DEFAULT_MARKUP_PERCENT", default=30)
+PRICING_LOW_MARGIN_PERCENT = env.int("PRICING_LOW_MARGIN_PERCENT", default=10)
+PRICING_HIGH_MARGIN_PERCENT = env.int("PRICING_HIGH_MARGIN_PERCENT", default=60)
 
 # Google sign-in (ID-token flow). Only the public client ID is needed; empty means "not configured".
 GOOGLE_OAUTH_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="")

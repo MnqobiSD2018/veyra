@@ -140,7 +140,9 @@ class Product(TimeStampedModel):
     material = models.CharField(max_length=300, blank=True)
     attributes = models.JSONField(default=dict, blank=True, help_text="Values for the category's attributes.")
 
-    price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    # Written only by apps.pricing when a price is approved; empty until then. Kept here so listings can filter and sort on it.
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))],
+                                help_text="The approved retail price. Set in Pricing, not here.")
     compare_at_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
                                            help_text="The earlier price, shown struck through. Must be higher than the price.")
 

@@ -73,7 +73,8 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ["name", "style_code", "brand", "category", "price", "status", "is_seed"]
     list_filter = ["status", "is_seed", "department", "category__group", "brand"]
     search_fields = ["name", "style_code", "slug"]
-    readonly_fields = ["status", "submitted_at", "reviewed_at", "reviewed_by", "published_at", "archived_at"]
+    # Prices change only through Pricing, which keeps the approval and the history.
+    readonly_fields = ["price", "compare_at_price", "status", "submitted_at", "reviewed_at", "reviewed_by", "published_at", "archived_at"]
     prepopulated_fields = {"slug": ["name"]}
     inlines = [ColourInline, VariantInline, MeasurementInline]
     actions = [_transition_action(a) for a in services.TRANSITIONS if a != "reject"]

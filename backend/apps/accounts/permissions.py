@@ -12,6 +12,13 @@ class IsCustomer(BasePermission):
         return bool(request.user and request.user.is_authenticated and request.user.account_type == AccountType.CUSTOMER)
 
 
+class IsSeller(BasePermission):
+    message = "This is only available to seller accounts."
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.account_type == AccountType.SELLER)
+
+
 class IsStaff(BasePermission):
     message = "This is only available to VEYRA staff."
 

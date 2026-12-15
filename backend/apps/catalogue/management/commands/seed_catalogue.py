@@ -2,7 +2,7 @@
 
 import json
 from datetime import timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from django.conf import settings
@@ -13,6 +13,11 @@ from django.utils.text import slugify
 
 from apps.catalogue import services
 from apps.inventory import services as inventory
+from apps.pricing import services as pricing
+from apps.pricing.models import PricingStatus, ProductPricing
+
+#: Sample data only: a supplier price that a 30% markup turns into the seed's retail price.
+SEED_MARKUP = Decimal("1.30")
 from apps.catalogue.models import (Brand, Category, Collection, CollectionItem, Product, ProductColour, ProductImage,
                                    ProductMeasurement, ProductStatus, ProductVariant, SizeChart)
 
@@ -47,7 +52,8 @@ class Command(BaseCommand):
         products = Product.objects.filter(is_seed=True)
         n = products.count()
         Collection.objects.filter(is_seed=True).delete()
-        inventory.purge_ledger_for(products)  # the one sanctioned deletion of stock history: sample data only
+        inventory.purge_ledger_for(products)
+        pricing.purge_history_for(products)  # the one sanctioned deletion of stock history: sample data only
         products.delete()
         Brand.objects.filter(is_seed=True, products__isnull=True).delete()
         self.stdout.write(self.style.SUCCESS(f"Removed {n} seed products. Categories and size charts were kept."))
@@ -98,8 +104,7 @@ class Command(BaseCommand):
         product, _ = Product.objects.update_or_create(style_code=item["style_code"], defaults={
             "name": item["name"], "slug": item["slug"], "brand": brands[item["brand"]], "department": item["department"],
             "category": categories[item["category"]], "product_type": item["type"], "description": item["description"],
-            "material": item["material"], "price": Decimal(str(item["price"])),
-            "compare_at_price": Decimal(str(item["compare_at_price"])) if item.get("compare_at_price") else None,
+            "material": item["material"],
             "size_chart": charts.get(item.get("size_chart")), "measurement_unit": item.get("measurement_unit", "cm"),
             "status": ProductStatus.PUBLISHED, "published_at": now - timedelta(hours=400 - item["recency"]),
             "is_featured": item["featured"], "is_new": item["is_new"], "is_best_seller": item["best_seller"],
@@ -133,6 +138,13 @@ class Command(BaseCommand):
                 # Opening stock only once. On later runs the ledger is the truth, and sales or restocks are kept.
                 if not record.movements.exists():
                     inventory.set_initial_stock(record, stock.get((colour.name, size), 0), reason="Seed data opening stock")
+
+        # Prices go through Pricing like any other product. Set once; after that the price history is the truth.
+        if not ProductPricing.objects.filter(product=product).exclude(status=PricingStatus.AWAITING).exists():
+            retail = Decimal(str(item["price"]))
+            pricing.set_price(product, (retail / SEED_MARKUP).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), retail,
+                              compare_at_price=Decimal(str(item["compare_at_price"])) if item.get("compare_at_price") else None,
+                              note="Sample pricing for seed data")
 
         if m := item.get("measurements"):
             ProductMeasurement.objects.bulk_create([

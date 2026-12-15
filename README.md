@@ -87,6 +87,15 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Online orders hold stock for `STOCK_RESERVATION_MINUTES` (default 30). Run `manage.py release_expired_reservations` every few minutes (for example from Task Scheduler or cron) to put unpaid holds back on sale.
 - Staff endpoints are under `/api/v1/manage/inventory/`: records with `restock/`, `adjust/` and `returns/` actions, plus `movements/`, `returns/` (with `inspect/`) and `locations/`. Looking needs `inventory.view`; changing needs `inventory.manage` (Super Admin and Admin Staff). The Django admin shows inventory read-only.
 
+## Pricing
+
+- VEYRA sets every customer-facing price. A seller submits only a **supplier price** (what they receive per unit). Staff with `pricing.manage` (Super Admin, Admin Staff, Finance) choose a percentage or fixed markup, see the calculated retail price and margin, may override it with a written reason, and approve or reject. Example: $10 + 30% = $13.
+- Pricing approval is separate from product review. A product is published, and shown in the shop, only with an approved price; suspending sales hides it at once.
+- A new supplier price leaves the current one in force until it is approved. Approved prices can start later; run `manage.py apply_scheduled_prices` every few minutes to put them in force.
+- Money is `Decimal`, rounded once to the cent, half up. Every price that has been in force is kept in price history, which cannot be edited or deleted.
+- Markup rules (a default, plus optional per-category rules) only propose a markup; each price is still approved by a person. Settings: `PRICING_DEFAULT_MARKUP_PERCENT`, `PRICING_LOW_MARGIN_PERCENT`, `PRICING_HIGH_MARGIN_PERCENT`.
+- Staff endpoints: `/api/v1/manage/pricing/` (`requests/` with `approve/`, `reject/` and `preview/`; `products/` with `supplier-price/`, `suspend/`, `reinstate/`, `history/` and `?margin=low|high`; `markup-rules/`). Sellers: `/api/v1/seller/products/{id}/pricing/` shows their supplier price, status, payable per unit and the retail price for reference, and takes a new supplier price.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.

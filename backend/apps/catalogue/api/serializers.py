@@ -45,7 +45,7 @@ class ProductCardSerializer(serializers.ModelSerializer):
     group = serializers.CharField(source="category.group")
     category = serializers.CharField(source="category.name")
     type = serializers.CharField(source="product_type")
-    price = serializers.DecimalField(max_digits=10, decimal_places=2, coerce_to_string=False)
+    price = serializers.DecimalField(max_digits=10, decimal_places=2, coerce_to_string=False, allow_null=True)
     original_price = serializers.DecimalField(source="compare_at_price", max_digits=10, decimal_places=2, coerce_to_string=False, allow_null=True)
     colours = ColourSerializer(many=True)
     variants = VariantSerializer(many=True)
@@ -161,13 +161,18 @@ class ManagedProductSerializer(serializers.ModelSerializer):
     brand = serializers.CharField(source="brand.name")
     category = serializers.CharField(source="category.name")
     seller = serializers.CharField(source="seller.email", allow_null=True, default=None)
-    price = serializers.DecimalField(max_digits=10, decimal_places=2, coerce_to_string=False)
+    price = serializers.DecimalField(max_digits=10, decimal_places=2, coerce_to_string=False, allow_null=True, read_only=True)
+    pricing_status = serializers.SerializerMethodField(help_text="Pricing is reviewed apart from the product: awaiting, approved or suspended.")
     actions = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
-        fields = ["id", "style_code", "slug", "name", "brand", "category", "seller", "price", "status", "submitted_at",
+        fields = ["id", "style_code", "slug", "name", "brand", "category", "seller", "price", "pricing_status", "status", "submitted_at",
                   "reviewed_at", "review_note", "published_at", "is_seed", "actions"]
+
+    def get_pricing_status(self, p) -> str:
+        pricing = getattr(p, "pricing", None)  # a missing one raises a subclass of AttributeError
+        return pricing.status if pricing else "awaiting"
 
     def get_actions(self, p) -> list[str]:
         return allowed_actions(p)
