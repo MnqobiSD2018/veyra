@@ -35,6 +35,7 @@ class Capability:
     PRICING_MANAGE = "pricing.manage"
     CATEGORIES_MANAGE = "categories.manage"
     INVENTORY_VIEW = "inventory.view"
+    INVENTORY_MANAGE = "inventory.manage"  # restock, adjust and record returns for VEYRA's own stock
     ORDERS_VIEW = "orders.view"
     ORDERS_MANAGE = "orders.manage"
     REFUNDS_PROCESS = "refunds.process"
@@ -63,7 +64,7 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
     StaffRole.SUPER_ADMIN: Capability.all(),
     StaffRole.ADMIN_STAFF: frozenset({
         C.DASHBOARD_VIEW, C.SELLERS_MANAGE, C.PRODUCTS_MODERATE, C.IMAGES_MODERATE, C.CATEGORIES_MANAGE,
-        C.INVENTORY_VIEW, C.ORDERS_VIEW, C.ORDERS_MANAGE, C.CUSTOMERS_VIEW, C.CUSTOMERS_RESTRICT,
+        C.INVENTORY_VIEW, C.INVENTORY_MANAGE, C.ORDERS_VIEW, C.ORDERS_MANAGE, C.CUSTOMERS_VIEW, C.CUSTOMERS_RESTRICT,
         C.SUPPORT_HANDLE, C.REPORTS_VIEW, C.CONTENT_MANAGE, C.POS_OVERVIEW,
     }),
     # Spec, Part 12: moderators approve listings and photos but never see money.

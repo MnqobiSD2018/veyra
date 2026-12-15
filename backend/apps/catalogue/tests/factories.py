@@ -6,6 +6,7 @@ from itertools import count
 from django.utils import timezone
 
 from apps.catalogue import services
+from apps.inventory import services as inventory
 from apps.catalogue.models import (Brand, Category, Product, ProductColour, ProductImage, ProductStatus, ProductVariant,
                                    SizeChart)
 
@@ -39,6 +40,7 @@ def product(name=None, *, status=ProductStatus.PUBLISHED, cat=None, price="100",
         c = ProductColour.objects.create(product=p, name=cname, hex=hex_, position=ci)
         ProductImage.objects.create(colour=c, photo_id=f"photo-{i}-{ci}")
         for si, s in enumerate(sizes):
-            ProductVariant.objects.create(product=p, colour=c, size=s, size_position=si, sku=f"T{i}-{ci}-{s}", stock=stock)
+            v = ProductVariant.objects.create(product=p, colour=c, size=s, size_position=si, sku=f"T{i}-{ci}-{s}")
+            inventory.set_initial_stock(inventory.record_for(v), stock)
     services.refresh_search_vector(p)
     return p

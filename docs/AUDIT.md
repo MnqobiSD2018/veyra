@@ -29,7 +29,7 @@ React 19, TypeScript 7, Vite 8, Tailwind CSS v4 (tokens live in `index.css`), Re
 | Sign-in accepts any password; user kept in `localStorage` | `services/auth.ts`, `context/AuthContext.tsx` | Step 2 |
 | Addresses kept in `localStorage` | `AuthContext`, `pages/Account/Addresses.tsx` | Step 2 (profile) / Step 7 (shipping) |
 | ~~Product catalogue is mock data (`data/products.ts`)~~ Replaced by the catalogue API | `services/catalogue.ts` | Step 3 ✓ |
-| One stock number per product; sold-out sizes are a list | `types/index.ts` (`stock`, `soldOutSizes`) | Steps 3 and 4 (stock per variant) |
+| ~~One stock number per product~~ Stock per variant from the shared inventory ledger | `apps/inventory` | Steps 3 and 4 ✓ |
 | Bag and wishlist kept only in `localStorage` | `CartContext`, `WishlistContext` | Step 6 |
 | Orders saved locally; sample orders mixed in | `services/orders.ts`, `data/orders.ts` | Step 7 |
 | Payment always returns `simulated` | `services/payments.ts` | Step 7 |
@@ -40,10 +40,10 @@ The mock pieces were deliberately kept behind `services/*`. In each later step t
 
 ## Not present yet
 
-Sellers, a seller dashboard, POS, admin dashboard, multi-vendor orders, supplier pricing and markup, stock records and history, image processing, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
+Sellers, a seller dashboard, POS, admin dashboard, multi-vendor orders, supplier pricing and markup, image processing, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
 
 ## Known gaps to handle along the way
 
-- `Product.stock` is one number per product, which cannot give stock per colour and size (Part 5F). Step 3 will add `variants[]` to the API's product type and keep the fields the existing components read.
+- ~~`Product.stock` is one number per product.~~ Fixed: variants in Step 3, shared inventory records and ledger in Step 4.
 - Checkout trusts prices calculated in the browser. From Step 7 the backend will recalculate every price.
 - Order IDs are random numbers made in the browser. From Step 7 the server will create them.

@@ -79,6 +79,14 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - **Seed data:** `manage.py seed_catalogue` loads 81 sample products from fictional brands with Unsplash photography and invented stock levels, all marked `is_seed`. Running it again updates them in place. `manage.py seed_catalogue --remove` deletes them and keeps categories and size charts. The command refuses to run with `DEBUG` off unless given `--allow-production`.
 - Until the staff dashboard (Step 14), products, categories and size charts are edited in the Django admin at `/django-admin/`. Staff API endpoints for categories, size charts and the review queue are under `/api/v1/manage/catalogue/`.
 
+## Inventory
+
+- One stock record per variant and location is shared by the online shop, the POS (Step 8) and every dashboard. **Available = on hand − reserved.** Damaged, unsellable and returns awaiting inspection are kept apart and never sold.
+- Every change (initial stock, restock, adjustment with a reason, online reservation, POS sale, return, inspection) goes through `apps/inventory/services.py`. It locks the record, so two buyers can never both take the last unit, and writes a line to the stock ledger.
+- The ledger cannot be edited or deleted: the model refuses, and so does a database trigger. Mistakes are fixed with a correcting movement. The only exception is `seed_catalogue --remove`, which deletes the sample products' history.
+- Online orders hold stock for `STOCK_RESERVATION_MINUTES` (default 30). Run `manage.py release_expired_reservations` every few minutes (for example from Task Scheduler or cron) to put unpaid holds back on sale.
+- Staff endpoints are under `/api/v1/manage/inventory/`: records with `restock/`, `adjust/` and `returns/` actions, plus `movements/`, `returns/` (with `inspect/`) and `locations/`. Looking needs `inventory.view`; changing needs `inventory.manage` (Super Admin and Admin Staff). The Django admin shows inventory read-only.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.

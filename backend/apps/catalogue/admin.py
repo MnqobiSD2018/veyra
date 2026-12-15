@@ -34,7 +34,12 @@ class ColourInline(admin.TabularInline):
 class VariantInline(admin.TabularInline):
     model = ProductVariant
     extra = 0
-    fields = ["colour", "size", "size_position", "sku", "stock"]
+    fields = ["colour", "size", "size_position", "sku", "stock_summary"]
+    readonly_fields = ["stock_summary"]
+
+    @admin.display(description="Available")
+    def stock_summary(self, obj):
+        return obj.available if obj.pk else "Set in Inventory after saving"
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "colour" and (obj_id := request.resolver_match.kwargs.get("object_id")):

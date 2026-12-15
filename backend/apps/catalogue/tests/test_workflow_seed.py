@@ -8,6 +8,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from apps.catalogue.management.commands.seed_catalogue import SEED_FILE
+from apps.inventory.models import InventoryMovement, InventoryRecord
 from apps.catalogue.models import Brand, Category, Collection, Product, ProductColour, ProductStatus, ProductVariant, SizeChart
 
 from . import factories as f
@@ -135,9 +136,10 @@ class SeedTests(TestCase):
     def test_stock_and_sold_out_sizes_preserved(self):
         for item in self.data["products"]:
             p = Product.objects.get(style_code=item["style_code"])
-            self.assertEqual(p.variants.aggregate(n=Sum("stock"))["n"], item["stock"], p.name)
+            records = InventoryRecord.objects.filter(variant__product=p)
+            self.assertEqual(records.aggregate(n=Sum("on_hand"))["n"], item["stock"], p.name)
             for size in item["sold_out_sizes"]:
-                self.assertFalse(p.variants.filter(size=size, stock__gt=0).exists(), (p.name, size))
+                self.assertFalse(records.filter(variant__size=size, on_hand__gt=0).exists(), (p.name, size))
             self.assertEqual(p.variants.count(), len(item["sizes"]) * len(item["colours"]))
 
     def test_remove(self):
@@ -149,6 +151,8 @@ class SeedTests(TestCase):
         self.assertTrue(Category.objects.exists(), "categories stay")
         self.assertFalse(Brand.objects.filter(is_seed=True).exists())
         self.assertFalse(ProductVariant.objects.exclude(product=mine).exists())
+        self.assertFalse(InventoryMovement.objects.exclude(product=mine).exists(), "seed stock history goes with the seed")
+        self.assertTrue(InventoryMovement.objects.filter(product=mine).exists(), "everyone else's history stays")
 
 
 class AdminPageTests(TestCase):
@@ -160,7 +164,8 @@ class AdminPageTests(TestCase):
         self.client.force_login(admin)
         for url in ["/django-admin/catalogue/product/", f"/django-admin/catalogue/product/{p.pk}/change/",
                     "/django-admin/catalogue/product/add/", "/django-admin/catalogue/category/", "/django-admin/catalogue/sizechart/",
-                    "/django-admin/catalogue/collection/add/", f"/django-admin/catalogue/productcolour/{p.colours.first().pk}/change/"]:
+                    "/django-admin/catalogue/collection/add/", "/django-admin/inventory/inventoryrecord/",
+                    "/django-admin/inventory/inventorymovement/", "/django-admin/inventory/inventorylocation/", f"/django-admin/catalogue/productcolour/{p.colours.first().pk}/change/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_admin_action_uses_the_workflow(self):

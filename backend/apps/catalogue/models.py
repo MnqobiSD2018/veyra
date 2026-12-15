@@ -221,14 +221,13 @@ class ProductImage(models.Model):
 
 
 class ProductVariant(models.Model):
-    """One colour in one size: the thing that is actually stocked and sold."""
+    """One colour in one size: the thing that is actually stocked and sold. Its stock is in inventory.InventoryRecord."""
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
     colour = models.ForeignKey(ProductColour, on_delete=models.CASCADE, related_name="variants")
     size = models.CharField(max_length=20)
     size_position = models.PositiveSmallIntegerField(default=0)
     sku = models.CharField(max_length=40, unique=True)
-    stock = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["colour__position", "size_position"]
@@ -236,6 +235,11 @@ class ProductVariant(models.Model):
 
     def __str__(self):
         return self.sku
+
+    @property
+    def available(self) -> int:
+        """Units that can be sold now, across locations. Stock itself lives in the inventory app."""
+        return sum(r.on_hand - r.reserved for r in self.inventory_records.all())
 
     def clean(self):
         if self.colour_id and self.product_id and self.colour.product_id != self.product_id:

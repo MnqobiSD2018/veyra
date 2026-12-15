@@ -14,6 +14,8 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import APIException
 
+from apps.inventory.models import InventoryRecord
+
 from .models import Collection, Product, ProductColour, ProductImage, ProductStatus, ProductVariant
 
 log = logging.getLogger("veyra.catalogue")
@@ -148,7 +150,9 @@ def search_score(terms: list[str]):
 
 def storefront_products() -> QuerySet[Product]:
     """Published products in active categories, with their total stock."""
-    stock = ProductVariant.objects.filter(product=OuterRef("pk")).values("product").annotate(n=Sum("stock")).values("n")
+    # Available = on hand - reserved, summed over the shared inventory records (Step 4).
+    stock = (InventoryRecord.objects.filter(variant__product=OuterRef("pk")).values("variant__product")
+             .annotate(n=Sum(F("on_hand") - F("reserved"))).values("n"))
     return (Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True)
             .annotate(stock_total=Coalesce(Subquery(stock, output_field=IntegerField()), 0))
             .annotate(has_stock=ExpressionWrapper(Q(stock_total__gt=0), output_field=BooleanField())))
@@ -157,7 +161,8 @@ def storefront_products() -> QuerySet[Product]:
 def with_details(qs: QuerySet[Product]) -> QuerySet[Product]:
     return qs.select_related("brand", "category").prefetch_related(
         Prefetch("colours", queryset=ProductColour.objects.prefetch_related(Prefetch("images", queryset=ProductImage.objects.all()))),
-        Prefetch("variants", queryset=ProductVariant.objects.select_related("colour").order_by("size_position", "colour__position")),
+        Prefetch("variants", queryset=ProductVariant.objects.select_related("colour").prefetch_related("inventory_records")
+                 .order_by("size_position", "colour__position")),
     )
 
 
@@ -232,7 +237,7 @@ def apply_filters(qs: QuerySet[Product], params) -> QuerySet[Product]:
     if types := _multi(params, "type"):
         qs = qs.filter(product_type__in=types)
     if sizes := _multi(params, "size"):
-        qs = qs.filter(Exists(ProductVariant.objects.filter(product=OuterRef("pk"), size__in=sizes, stock__gt=0)))
+        qs = qs.filter(Exists(InventoryRecord.objects.filter(variant__product=OuterRef("pk"), variant__size__in=sizes, on_hand__gt=F("reserved"))))
     if colours := _multi(params, "colour"):
         qs = qs.filter(Exists(ProductColour.objects.filter(product=OuterRef("pk"), name__in=colours)))
     if brands := _multi(params, "brand"):

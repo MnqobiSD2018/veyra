@@ -34,7 +34,7 @@ class ColourSerializer(serializers.Serializer):
 class VariantSerializer(serializers.Serializer):
     colour = serializers.CharField(source="colour.name")
     size = serializers.CharField()
-    stock = serializers.IntegerField()
+    stock = serializers.IntegerField(source="available")
 
 
 class ProductCardSerializer(serializers.ModelSerializer):
@@ -75,11 +75,11 @@ class ProductCardSerializer(serializers.ModelSerializer):
     def get_sold_out_sizes(self, p) -> list[str]:
         left = {}
         for v in p.variants.all():
-            left[v.size] = left.get(v.size, 0) + v.stock
+            left[v.size] = left.get(v.size, 0) + v.available
         return [s for s, n in left.items() if n <= 0]
 
     def get_stock(self, p) -> int:
-        return p.stock_total if hasattr(p, "stock_total") else sum(v.stock for v in p.variants.all())
+        return p.stock_total if hasattr(p, "stock_total") else sum(v.available for v in p.variants.all())
 
     def get_stock_status(self, p) -> str:
         return stock_status(self.get_stock(p))

@@ -35,6 +35,7 @@ LOCAL_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.catalogue",
+    "apps.inventory",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -94,6 +95,8 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # reset and verification links expire afte
 
 # Catalogue: a product with this many pieces or fewer left is shown as "Low stock".
 LOW_STOCK_THRESHOLD = env.int("LOW_STOCK_THRESHOLD", default=5)
+# How long an online order may hold stock while the customer pays.
+STOCK_RESERVATION_MINUTES = env.int("STOCK_RESERVATION_MINUTES", default=30)
 
 # Google sign-in (ID-token flow). Only the public client ID is needed; empty means "not configured".
 GOOGLE_OAUTH_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="")

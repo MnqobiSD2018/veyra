@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+from apps.inventory.models import InventoryRecord
 from apps.catalogue.models import Collection, CollectionItem, MeasurementUnit, ProductMeasurement, ProductStatus, ProductVariant
 
 from . import factories as f
@@ -85,7 +86,7 @@ class FilterTests(Base):
         self.shirt = f.product("Linen Shirt", price="120", department="men", type="Shirts", cat=f.category("Men's Clothing"))
         self.sneaker = f.product("Court Sneaker", price="150", cat=shoes, type="Sneakers", department="unisex", sizes=("40", "41"), is_new=True)
         # Size M of the dress is sold out; the sneaker is sold out altogether.
-        ProductVariant.objects.filter(product=self.dress, size="M").update(stock=0)
+        InventoryRecord.objects.filter(variant__product=self.dress, variant__size="M").update(on_hand=0)
         self.empty = f.product("Sold Out Sneaker", price="140", cat=shoes, type="Sneakers", department="unisex", sizes=("40",), stock=0)
 
     def test_scope_filters(self):

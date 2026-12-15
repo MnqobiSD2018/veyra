@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.catalogue import services
+from apps.inventory import services as inventory
 from apps.catalogue.models import (Brand, Category, Collection, CollectionItem, Product, ProductColour, ProductImage,
                                    ProductMeasurement, ProductStatus, ProductVariant, SizeChart)
 
@@ -46,6 +47,7 @@ class Command(BaseCommand):
         products = Product.objects.filter(is_seed=True)
         n = products.count()
         Collection.objects.filter(is_seed=True).delete()
+        inventory.purge_ledger_for(products)  # the one sanctioned deletion of stock history: sample data only
         products.delete()
         Brand.objects.filter(is_seed=True, products__isnull=True).delete()
         self.stdout.write(self.style.SUCCESS(f"Removed {n} seed products. Categories and size charts were kept."))
@@ -103,13 +105,14 @@ class Command(BaseCommand):
             "is_featured": item["featured"], "is_new": item["is_new"], "is_best_seller": item["best_seller"],
             "units_sold": item["units_sold"], "merchandising_rank": item["units_sold"] % 97, "is_seed": True,
         })
-        product.colours.all().delete()  # images and variants go with them
+        # Colours and variants are updated in place: variants carry stock history, which is never thrown away.
         product.measurements.all().delete()
 
         slots, colour_rows = [], []
         for ci, c in enumerate(item["colours"]):
-            colour = ProductColour.objects.create(product=product, name=c["name"], hex=c["hex"], position=ci)
+            colour, _ = ProductColour.objects.update_or_create(product=product, name=c["name"], defaults={"hex": c["hex"], "position": ci})
             colour_rows.append(colour)
+            colour.images.all().delete()
             ProductImage.objects.bulk_create([
                 ProductImage(colour=colour, photo_id=img["id"], zoom=img.get("zoom"), focus_x=img.get("x"), focus_y=img.get("y"),
                              alt=f"{item['name']} in {c['name']}", position=ii)
@@ -121,11 +124,15 @@ class Command(BaseCommand):
         for size in sorted(sizes, key=lambda x: (abs(sizes.index(x) - middle), sizes.index(x))):
             slots += [(c["name"], size) for c in item["colours"]]
         stock = spread(item["stock"], slots)
-        ProductVariant.objects.bulk_create([
-            ProductVariant(product=product, colour=colour, size=size, size_position=si,
-                           sku=f"{item['style_code']}-{slugify(colour.name).upper()}-{slugify(size).upper()}",
-                           stock=stock.get((colour.name, size), 0))
-            for colour in colour_rows for si, size in enumerate(item["sizes"])])
+        for colour in colour_rows:
+            for si, size in enumerate(item["sizes"]):
+                variant, _ = ProductVariant.objects.update_or_create(colour=colour, size=size, defaults={
+                    "product": product, "size_position": si,
+                    "sku": f"{item['style_code']}-{slugify(colour.name).upper()}-{slugify(size).upper()}"})
+                record = inventory.record_for(variant)
+                # Opening stock only once. On later runs the ledger is the truth, and sales or restocks are kept.
+                if not record.movements.exists():
+                    inventory.set_initial_stock(record, stock.get((colour.name, size), 0), reason="Seed data opening stock")
 
         if m := item.get("measurements"):
             ProductMeasurement.objects.bulk_create([
