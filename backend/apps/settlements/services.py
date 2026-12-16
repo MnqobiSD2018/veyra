@@ -26,6 +26,7 @@ from rest_framework.exceptions import APIException
 from apps.ledger import services as ledger
 from apps.ledger.models import Account, LedgerTransaction
 from apps.orders.models import OrderStatus, SellerOrder
+from apps.sellers import services as sellers
 
 from . import crypto
 from .models import (AUTOMATIC, Payout, PayoutAccount, PayoutMethod, ReleasePoint, Settlement, SettlementPolicy,
@@ -136,7 +137,7 @@ def checks(st: Settlement, policy: SettlementPolicy | None = None) -> list[Check
     point = policy.release_after
     out = [
         Check("payment", "Customer payment verified", sub.order.status == OrderStatus.PAID),
-        Check("seller", "Seller is active", seller.is_active),
+        Check("seller", "Seller is approved and not suspended", sellers.approved(seller)),
         Check("stock", "Seller confirmed the stock", bool(sub.stock_confirmed_at)),
     ]
     if point != ReleasePoint.STOCK_CONFIRMED:

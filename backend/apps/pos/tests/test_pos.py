@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.db import DatabaseError, connection, transaction
+from apps.sellers.tests.factories import approved_seller
 from django.test import TestCase, TransactionTestCase
 from rest_framework.test import APIClient
 
@@ -26,7 +27,7 @@ URL = "/api/v1/seller/pos/"
 
 
 def seller(email, name="Rudo"):
-    return User.objects.create_user(email, "pw", account_type="seller", first_name=name, last_name="Store")
+    return approved_seller(email, first_name=name, last_name="Store")
 
 
 def variant(product, size="M"):

@@ -18,12 +18,13 @@ class UserSerializer(serializers.ModelSerializer):
     capabilities = serializers.SerializerMethodField()
     has_password = serializers.SerializerMethodField()
     store = serializers.SerializerMethodField()
+    seller = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             "id", "email", "first_name", "last_name", "full_name", "phone", "account_type", "staff_roles",
-            "capabilities", "email_verified", "has_password", "date_joined", "store",
+            "capabilities", "email_verified", "has_password", "date_joined", "store", "seller",
         ]
         read_only_fields = fields
 
@@ -41,6 +42,15 @@ class UserSerializer(serializers.ModelSerializer):
 
         access = access_for(user)
         return access and {"name": access.store_name, "role": access.role, "capabilities": sorted(access.capabilities)}
+
+
+    @extend_schema_field(inline_serializer("UserSellerApplication", {"status": serializers.CharField(), "status_label": serializers.CharField(),
+                                                                     "store_name": serializers.CharField(), "note": serializers.CharField()}, allow_null=True))
+    def get_seller(self, user):
+        """Their application to sell, or their store's standing with VEYRA. None if they never applied."""
+        p = getattr(user, "seller_profile", None)
+        return p and {"status": p.status, "status_label": p.get_status_display(), "store_name": p.store_name,
+                      "note": p.decision_note if p.status in {"rejected", "suspended"} else ""}
 
 
 class _PasswordPair(serializers.Serializer):

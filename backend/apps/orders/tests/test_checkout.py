@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import DatabaseError, connection, transaction
+from apps.sellers.tests.factories import approved_seller
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -31,7 +32,7 @@ def staff(email, *roles):
 
 
 def seller(email):
-    return User.objects.create_user(email, "pw", account_type="seller", first_name=email.split("@")[0].title())
+    return approved_seller(email, first_name=email.split("@")[0].title())
 
 
 def record(product, size="M"):

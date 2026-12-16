@@ -16,6 +16,9 @@ const CheckoutPage = lazy(() => import('@/pages/Checkout/CheckoutPage'));
 const ConfirmationPage = lazy(() => import('@/pages/Checkout/ConfirmationPage'));
 const LoginPage = lazy(() => import('@/pages/Auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/Auth/RegisterPage'));
+const ApplyToSellPage = lazy(() => import('@/pages/Sell/SellPage'));
+const SellerProductsPage = lazy(() => import('@/pages/Seller/ProductsPage'));
+const SellerPhotosPage = lazy(() => import('@/pages/Seller/PhotosPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/Auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/Auth/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/pages/Auth/VerifyEmailPage'));
@@ -60,6 +63,8 @@ export const router = createBrowserRouter([
       { path: 'orders', element: <SellerOrdersPage /> },
       { path: 'orders/:number', element: <SellerOrderPage /> },
       { path: 'payouts', element: <PayoutsPage /> },
+      { path: 'products', element: <SellerProductsPage /> },
+      { path: 'products/:id', element: <SellerPhotosPage /> },
     ],
   },
   {
@@ -77,6 +82,7 @@ export const router = createBrowserRouter([
       { path: '/order-confirmation/:id', element: <ConfirmationPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/sell', element: <ApplyToSellPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },

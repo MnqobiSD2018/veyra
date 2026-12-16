@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class SellersConfig(AppConfig):
+    name = "apps.sellers"
+    label = "sellers"
+    verbose_name = "Sellers"

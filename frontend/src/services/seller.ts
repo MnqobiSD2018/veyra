@@ -67,3 +67,33 @@ export const financeApi = {
   request: () => api.post<SellerPayout>('seller/finance/payouts/'),
   submitAccount: (body: NewAccount) => api.post<PayoutAccount>('seller/finance/account/', body),
 };
+
+/* Product photos (Step 10). Every photo is checked, processed into VEYRA's 3:4 format and reviewed before it's in the shop. */
+
+export type PhotoStatus = 'pending_processing' | 'processing' | 'processed' | 'pending_moderation' | 'approved' | 'rejected' | 'failed' | 'removed';
+export interface PhotoCheck { key: string; level: 'ok' | 'info' | 'warning' | 'error'; message: string }
+export interface Photo {
+  id: number; colour: number; status: PhotoStatus; statusLabel: string; position: number; alt: string;
+  /** Image id of the processed version, for <Photo>. */
+  preview: string | null; live: boolean; checks: PhotoCheck[]; rejectionReason: string; rejectionLabel: string; rejectionNote: string;
+  width: number; height: number; originalName: string; createdAt: string; processedAt: string | null;
+}
+export interface PhotoColour { id: number; name: string; hex: string; photos: Photo[]; inShop: number }
+export interface ProductPhotos { id: number; name: string; styleCode: string; status: string; statusLabel: string; group: string; rule: string; colours: PhotoColour[] }
+export interface SellerProductSummary {
+  id: number; name: string; styleCode: string; status: string; statusLabel: string; cover: string | null; colours: number;
+  photosInShop: number; waiting: number; rejected: number; coloursWithoutPhotos: number;
+}
+
+export const photosApi = {
+  products: (q = '') => api.get<SellerProductSummary[]>('seller/products/', { q: q || undefined }),
+  product: (id: number) => api.get<ProductPhotos>(`seller/products/${id}/`),
+  upload: (product: number, colour: number, file: File) => {
+    const body = new FormData();
+    body.append('colour', String(colour));
+    body.append('file', file);
+    return api.post<Photo>(`seller/products/${product}/upload/`, body);
+  },
+  remove: (product: number, photo: number) => api.post<ProductPhotos>(`seller/products/${product}/photos/${photo}/remove/`),
+  reorder: (product: number, colour: number, order: number[]) => api.post<ProductPhotos>(`seller/products/${product}/reorder/`, { colour, order }),
+};

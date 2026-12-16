@@ -87,7 +87,11 @@ export interface User {
   dateJoined: string;
   /** Sellers and their store staff: the store they work in and what they may do there. */
   store: { name: string; role: StoreRole; capabilities: string[] } | null;
+  /** Their application to sell, or their store's standing with VEYRA. Null if they never applied. */
+  seller: { status: SellerStatus; statusLabel: string; storeName: string; note: string } | null;
 }
+
+export type SellerStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'suspended';
 
 export type StoreRole = 'owner' | 'manager' | 'cashier' | 'inventory_assistant';
 

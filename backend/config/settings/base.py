@@ -46,6 +46,8 @@ LOCAL_APPS = [
     "apps.stores",
     "apps.pos",
     "apps.settlements",
+    "apps.sellers",
+    "apps.imaging",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -153,6 +155,20 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Original uploads and seller documents. Never served directly; views check who is asking.
+PRIVATE_MEDIA_ROOT = env.path("PRIVATE_MEDIA_ROOT", default=BASE_DIR / "private_media")
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 30 * 1024 * 1024
+
+# Background tasks (apps.core.tasks). In production run `manage.py run_tasks` as its own process.
+TASKS_RUN_INLINE = env.bool("TASKS_RUN_INLINE", default=False)
+
+# Product photo processing (apps.imaging). "local" crops, resizes and optimises with Pillow.
+# "photoroom" is registered but not built until it can be tested with a key (see README).
+IMAGE_PROCESSING_ENABLED = env.bool("IMAGE_PROCESSING_ENABLED", default=True)
+IMAGE_PROVIDER = env("IMAGE_PROVIDER", default="local")
+PHOTOROOM_API_KEY = env("PHOTOROOM_API_KEY", default="")
+PHOTOROOM_API_URL = env("PHOTOROOM_API_URL", default="")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -219,6 +235,11 @@ SPECTACULAR_SETTINGS = {
         "IssueKindEnum": "apps.orders.models.ShipmentIssue.Kind",
         "IssueRaisedByEnum": "apps.orders.models.ShipmentIssue.By",
         "OrderEventKindEnum": "apps.orders.models.OrderEvent.Kind",
+        "SellerStatusEnum": "apps.sellers.models.SellerStatus",
+        "DocumentKindEnum": "apps.sellers.models.DocumentKind",
+        "BusinessTypeEnum": "apps.sellers.models.BusinessType",
+        "PhotoStatusEnum": "apps.imaging.models.PhotoStatus",
+        "PhotoRejectionReasonEnum": "apps.imaging.models.RejectionReason",
     },
 }
 

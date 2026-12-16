@@ -40,7 +40,7 @@ The mock pieces were deliberately kept behind `services/*`. In each later step t
 
 ## Not present yet
 
-Sellers' dashboard, admin dashboard, image processing, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
+Sellers' dashboard, admin dashboard, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
 
 ## Known gaps to handle along the way
 
@@ -49,3 +49,4 @@ Sellers' dashboard, admin dashboard, image processing, the $2 Edit, reviews, not
 - ~~Order IDs are random numbers made in the browser.~~ Fixed in Step 7: the server creates them.
 - ~~No point of sale.~~ Added in Step 8: a seller till on the shared stock, with store staff roles.
 - ~~No seller fulfilment or payouts.~~ Added in Step 9: seller order flow, settlements, payouts with recorded payment details, and full-shipment refunds.
+- ~~Anyone could be made a seller by hand; no image processing.~~ Added in Step 10: seller applications with approval and suspension, and the product photo pipeline.

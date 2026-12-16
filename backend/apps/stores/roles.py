@@ -24,6 +24,7 @@ class StoreCapability:
     INVENTORY_MANAGE = "inventory.manage"
     STAFF_MANAGE = "staff.manage"
     ORDERS_FULFIL = "orders.fulfil"  # the store's online orders: confirm stock, accept, dispatch, report problems
+    PRODUCTS_MANAGE = "products.manage"  # the store's product photos (and, from Step 13, its listings)
     FINANCE_VIEW = "finance.view"  # what VEYRA owes the store, settlements, payouts and payout details (owner only)
 
 
@@ -32,7 +33,7 @@ S = StoreCapability
 STORE_ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
     StoreRole.OWNER: frozenset(v for k, v in vars(StoreCapability).items() if k.isupper()),
     StoreRole.MANAGER: frozenset({S.POS_SELL, S.POS_HISTORY_ALL, S.POS_REVERSE, S.POS_REPORTS, S.INVENTORY_VIEW,
-                                  S.INVENTORY_MANAGE, S.STAFF_MANAGE, S.ORDERS_FULFIL}),
+                                  S.INVENTORY_MANAGE, S.STAFF_MANAGE, S.ORDERS_FULFIL, S.PRODUCTS_MANAGE}),
     StoreRole.CASHIER: frozenset({S.POS_SELL}),
     StoreRole.INVENTORY_ASSISTANT: frozenset({S.INVENTORY_VIEW, S.INVENTORY_MANAGE}),
 }

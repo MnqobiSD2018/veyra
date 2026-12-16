@@ -132,7 +132,7 @@ class Product(TimeStampedModel):
     slug = models.SlugField(max_length=140, unique=True)
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, related_name="products")
     seller = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="products",
-                               help_text="Empty for VEYRA's own stock. Sellers arrive in Step 10.")
+                               help_text="Empty for VEYRA's own stock. Must be an approved seller to sell.")
     department = models.CharField(max_length=10, choices=Department.choices)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     product_type = models.CharField("type", max_length=60, help_text='A finer browsing label, e.g. "Dresses".')
@@ -210,7 +210,7 @@ class ProductImage(models.Model):
     """A photograph of one colour. A zoom and focal point turn one photograph into a close-up of a detail."""
 
     colour = models.ForeignKey(ProductColour, on_delete=models.CASCADE, related_name="images")
-    photo_id = models.CharField(max_length=120, help_text="Unsplash photograph id. Uploaded photography arrives in Step 5.")
+    photo_id = models.CharField(max_length=120, help_text="An Unsplash photograph id, or the path of an uploaded photo VEYRA processed (/media/products/...).")
     alt = models.CharField(max_length=200, blank=True)
     zoom = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True,
                                validators=[MinValueValidator(Decimal("1")), MaxValueValidator(Decimal("4"))])

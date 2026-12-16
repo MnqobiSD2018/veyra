@@ -1,3 +1,4 @@
+from apps.sellers.tests.factories import approved_seller
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -96,8 +97,8 @@ class CartApiTests(TestCase):
         self.assertEqual(body["notices"], ["Linen Top in Black, size M is no longer available, so we took it out of your bag."])
 
     def test_one_bag_holds_several_sellers(self):
-        a = User.objects.create_user("a@example.com", "pw", account_type="seller")
-        b = User.objects.create_user("b@example.com", "pw", account_type="seller")
+        a = approved_seller("a@example.com")
+        b = approved_seller("b@example.com")
         self.add(product=f.product("From A", seller=a))
         self.add(product=f.product("From B", seller=b))
         self.add()

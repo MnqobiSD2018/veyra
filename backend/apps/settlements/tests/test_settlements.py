@@ -15,6 +15,7 @@ from apps.orders.models import Order, SellerOrder
 from apps.orders.tests.test_checkout import CheckoutBase, record, seller, staff
 from apps.payments.models import Refund
 from apps.settlements.models import Payout, PayoutAccount, Settlement, SettlementPolicy
+from apps.sellers.models import SellerProfile
 from apps.stores.models import StoreMember
 
 User = get_user_model()
@@ -395,11 +396,11 @@ class SafeguardTests(SettlementBase):
         fin = client(self.finance)
         fin.post(f"/api/v1/manage/settlements/{self.settlement(sub).pk}/approve/")
         payout = fin.post("/api/v1/manage/payouts/", {"seller": self.alice.email}, format="json").json()
-        User.objects.filter(pk=self.alice.pk).update(is_active=False)  # the seller is suspended in between
+        SellerProfile.objects.filter(user=self.alice).update(status="suspended")  # the seller is suspended in between
         res = fin.post(f"/api/v1/manage/payouts/{payout['id']}/pay/", {"amount": "10.00", "method": "bank_transfer",
                                                                        "reference": "X", "paid_on": TODAY()}, format="json")
         self.assertEqual(res.status_code, 400)
-        self.assertIn("seller is active", res.json()["error"]["message"])
+        self.assertIn("seller is approved and not suspended", res.json()["error"]["message"])
         self.assertEqual(fin.post(f"/api/v1/manage/payouts/{payout['id']}/fail/", {"reason": "Seller suspended"},
                                   format="json").json()["status"], "failed")
         self.assertEqual(self.settlement(sub).payout_id, None, "available again for a later payout")

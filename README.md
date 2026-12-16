@@ -136,6 +136,22 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Refunds are for a whole shipment (`/api/v1/manage/orders/{n}/shipments/{s}/refund/`), then recorded as paid when the money is sent (`/manage/refunds/{id}/pay/`). If the seller had already been paid, the amount is recovered from their next payout.
 - Till takings are separate and never appear in payouts.
 
+## Selling on VEYRA
+
+- Anyone with a VEYRA account (email and password, or Google) can apply at `/sell`: store name and description, phone, business type (individual or registered business with its name and number), location, and documents (national ID or passport; certificate of incorporation for registered businesses; optionally tax clearance and proof of address). The email address must be verified before sending.
+- Applicants stay customers until VEYRA approves them. Staff with seller rights decide at `/api/v1/manage/sellers/` (approve, reject with a reason, suspend with a reason, reinstate); the applicant is emailed each time and can fix and resend a rejected application. The seller dashboard for staff arrives in Step 14.
+- Documents are checked by their content (PDF, JPEG or PNG, up to 10 MB), stored outside the public media folder (`PRIVATE_MEDIA_ROOT`) and opened only by the applicant or staff with seller rights; every staff opening is recorded.
+- A suspended store's products leave the shop, its till, orders and payouts close, and settlements can't be paid until it is reinstated.
+
+## Product photos
+
+- Sellers (and their managers) upload photos per colour at `/seller/products`. Each upload is checked with Pillow: file type by content, size, resolution (at least 800 px on the short side; 1200 recommended), shape, focus, lighting, heavy JPEG compression and likely duplicates. Unusable photos are kept as rejected with the reason; softer problems are flagged for the reviewer.
+- Accepted photos are processed in the background into 3:4 WebP at 480, 828, 1080 and 1440 px wide, without camera or location data. Clothing fills the frame; shoes, bags, watches, jewellery and accessories are placed whole on their own background colour with room around them. If cropping would cut the piece off, it is padded instead. The product is never recoloured or retouched, and nothing is generated.
+- The original is kept untouched in private storage. Staff can reprocess from it; the current shop image stays until the new version is approved.
+- Every seller photo is reviewed by a person (`/api/v1/manage/photos/`: approve, reject with a reason, reprocess, open the original, usage per provider). Photos that can't be processed go to the review queue instead of hanging. VEYRA staff with image rights skip review unless the checks flag something.
+- Processing runs through a small task queue in the database. In development it runs straight after each request; in production set `TASKS_RUN_INLINE=False` and run `python manage.py run_tasks` (or `run_tasks --once` from a scheduler).
+- **Photoroom is not integrated.** It is registered as a provider but switched off until it can be built and tested with a key. `IMAGE_PROVIDER=local` is the default.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.

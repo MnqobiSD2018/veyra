@@ -10,7 +10,11 @@ export default defineConfig(({ mode }) => {
     server: {
       // In development the API is served from the same origin through this proxy,
       // so the HttpOnly auth cookies added in Step 2 work without cross-site settings.
-      proxy: { '/api': { target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8000' } },
+      proxy: {
+        '/api': { target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8000' },
+        // Uploaded product photos, served by Django in development (a CDN or web server in production).
+        '/media': { target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8000' },
+      },
     },
     build: {
       rolldownOptions: {

@@ -9,3 +9,5 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["127.0.0.1", "localhos
 # (e.g. a seller at http://pos.localhost:5183 and a customer at http://localhost:5183), as cookies are per host.
 ALLOWED_HOSTS = [*ALLOWED_HOSTS, ".localhost"]
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# No separate worker needed while developing: background tasks run straight after each request.
+TASKS_RUN_INLINE = env.bool("TASKS_RUN_INLINE", default=True)

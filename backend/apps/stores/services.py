@@ -34,19 +34,21 @@ class StoreAccess:
 
 
 def store_name(seller) -> str:
-    # Sellers get a proper store profile in Step 10; until then their name stands in.
-    return seller.get_full_name().strip() or "VEYRA seller"
+    from apps.sellers.services import store_name as name
+    return name(seller)
 
 
 def access_for(user) -> StoreAccess | None:
     """The store this person works in, and what they may do there. None for everyone else."""
     if not (user and user.is_authenticated and user.is_active):
         return None
+    # A store opens only once VEYRA has approved the seller, and closes while it is suspended.
+    from apps.sellers.services import approved
     if user.account_type == AccountType.SELLER:
-        return StoreAccess(user, StoreRole.OWNER, STORE_ROLE_CAPABILITIES[StoreRole.OWNER])
+        return StoreAccess(user, StoreRole.OWNER, STORE_ROLE_CAPABILITIES[StoreRole.OWNER]) if approved(user) else None
     if user.account_type == AccountType.STORE_STAFF:
         m = getattr(user, "store_membership", None)
-        if m and m.is_active and m.store.is_active and m.store.account_type == AccountType.SELLER:
+        if m and m.is_active and m.store.account_type == AccountType.SELLER and approved(m.store):
             return StoreAccess(m.store, m.role, STORE_ROLE_CAPABILITIES[m.role])
     return None
 

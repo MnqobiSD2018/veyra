@@ -1,3 +1,4 @@
+from apps.sellers.tests.factories import approved_seller
 from datetime import timedelta
 from decimal import Decimal as D
 
@@ -58,7 +59,7 @@ class ArithmeticTests(TestCase):
 
 class WorkflowTests(TestCase):
     def setUp(self):
-        self.seller = User.objects.create_user("seller@example.com", "pw", account_type="seller")
+        self.seller = approved_seller("seller@example.com")
         self.admin = staff("pricing@example.com", "admin_staff")
         self.product = f.product("Linen Shirt", status=ProductStatus.DRAFT, price=None, seller=self.seller)
 
@@ -109,7 +110,7 @@ class WorkflowTests(TestCase):
         self.assertIn("price", __import__("apps.catalogue.admin", fromlist=["ProductAdmin"]).ProductAdmin.readonly_fields)
 
     def test_sellers_only_see_their_own_products(self):
-        other = User.objects.create_user("other@example.com", "pw", account_type="seller")
+        other = approved_seller("other@example.com")
         api = APIClient()
         api.force_login(other)
         url = f"/api/v1/seller/products/{self.product.pk}/pricing/"

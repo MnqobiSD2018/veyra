@@ -13,6 +13,8 @@ from apps.orders.api import urls as orders_urls
 from apps.payments import api as payments_api
 from apps.pos import api as pos_api
 from apps.settlements import api as settlements_api
+from apps.sellers import api as sellers_api
+from apps.imaging import api as imaging_api
 from apps.stores import api as stores_api
 from apps.shipping import api as shipping_api
 from rest_framework.routers import SimpleRouter
@@ -29,6 +31,9 @@ staff_finance.register("delivery/rates", shipping_api.RateViewSet, basename="del
 staff_finance.register("settlements", settlements_api.ManageSettlementViewSet, basename="manage-settlement")
 staff_finance.register("payouts", settlements_api.ManagePayoutViewSet, basename="manage-payout")
 staff_finance.register("payout-accounts", settlements_api.ManagePayoutAccountViewSet, basename="manage-payout-account")
+staff_finance.register("sellers", sellers_api.ManageSellerViewSet, basename="manage-seller")
+staff_finance.register("photos", imaging_api.ManagePhotoViewSet, basename="manage-photo")
+staff_finance.register("product-photos", imaging_api.ManageProductPhotoViewSet, basename="manage-product-photos")
 
 # A seller's store and till, under /api/v1/seller/.
 store_router = SimpleRouter()
@@ -39,6 +44,8 @@ pos_router.register("transactions", pos_api.SaleViewSet, basename="pos-sale")
 finance_router = SimpleRouter()
 finance_router.register("settlements", settlements_api.SellerSettlementViewSet, basename="seller-settlement")
 finance_router.register("payouts", settlements_api.SellerPayoutViewSet, basename="seller-payout")
+photo_router = SimpleRouter()
+photo_router.register("products", imaging_api.SellerProductPhotoViewSet, basename="seller-product-photos")
 
 api_v1 = [
     path("", include("apps.core.urls")),
@@ -55,7 +62,14 @@ api_v1 = [
     path("manage/orders/", include(orders_urls.manage_urls)),
     path("manage/settlement-policy/", settlements_api.SettlementPolicyView.as_view(), name="settlement-policy"),
     path("manage/", include(orders_urls.manage_extra_urls)),
+    path("manage/photo-reasons/", imaging_api.PhotoReasonsView.as_view(), name="photo-reasons"),
     path("manage/", include(staff_finance.urls)),
+    path("seller-application/", sellers_api.ApplicationView.as_view(), name="seller-application"),
+    path("seller-application/submit/", sellers_api.ApplicationSubmitView.as_view(), name="seller-application-submit"),
+    path("seller-application/documents/", sellers_api.ApplicationDocumentView.as_view(), name="seller-application-documents"),
+    path("seller-application/documents/<int:pk>/", sellers_api.ApplicationDocumentDeleteView.as_view(), name="seller-application-document"),
+    path("seller-application/documents/<int:pk>/file/", sellers_api.ApplicantDocumentView.as_view(), name="seller-application-document-file"),
+    path("seller/", include(photo_router.urls)),
     path("seller/", include(orders_urls.seller_urls)),
     path("seller/store/", include(store_router.urls)),
     path("seller/finance/", settlements_api.SellerFinanceView.as_view(), name="seller-finance"),

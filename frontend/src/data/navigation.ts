@@ -63,7 +63,7 @@ export const announcements = ['Discover the latest arrivals.', 'Your next favour
 export const footerColumns: { heading: string; links: MenuLink[] }[] = [
   { heading: 'Shop', links: [{ label: 'New Arrivals', to: '/new' }, { label: 'Women', to: '/women' }, { label: 'Men', to: '/men' }, { label: 'Watches', to: '/watches' }, { label: 'Jewellery', to: '/jewellery' }, { label: 'Sale', to: '/sale' }] },
   { heading: 'Help', links: [{ label: 'Customer Support', to: '/info/support' }, { label: 'Track an order', to: '/track' }, { label: 'FAQs', to: '/info/faqs' }, { label: 'Shipping Information', to: '/info/shipping' }, { label: 'Returns and Refunds', to: '/info/returns' }] },
-  { heading: 'Company', links: [{ label: 'About VEYRA', to: '/info/about' }, { label: 'Contact', to: '/info/contact' }, { label: 'Privacy Policy', to: '/info/privacy' }, { label: 'Terms and Conditions', to: '/info/terms' }] },
+  { heading: 'Company', links: [{ label: 'About VEYRA', to: '/info/about' }, { label: 'Sell on VEYRA', to: '/sell' }, { label: 'Contact', to: '/info/contact' }, { label: 'Privacy Policy', to: '/info/privacy' }, { label: 'Terms and Conditions', to: '/info/terms' }] },
 ];
 
 export const popularSearches = ['Linen shirt', 'Black dress', 'Sneakers', 'Trench', 'Gold earrings', 'Crossbody'];

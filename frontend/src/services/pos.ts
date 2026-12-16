@@ -69,7 +69,7 @@ export const storeApi = {
 
 export const CAN = {
   sell: 'pos.sell', allSales: 'pos.history_all', reverse: 'pos.reverse', reports: 'pos.reports',
-  stock: 'inventory.view', stockManage: 'inventory.manage', staff: 'staff.manage', orders: 'orders.fulfil', finance: 'finance.view',
+  stock: 'inventory.view', stockManage: 'inventory.manage', staff: 'staff.manage', orders: 'orders.fulfil', finance: 'finance.view', products: 'products.manage',
 } as const;
 
 /** Today in the shop's own calendar, as YYYY-MM-DD. */
