@@ -40,7 +40,7 @@ The mock pieces were deliberately kept behind `services/*`. In each later step t
 
 ## Not present yet
 
-Sellers' dashboard, admin dashboard, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
+Sellers' dashboard, admin dashboard, notifications, support tickets, content management, analytics and an audit log.
 
 ## Known gaps to handle along the way
 

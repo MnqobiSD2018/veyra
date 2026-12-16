@@ -74,6 +74,8 @@ export default function CheckoutPage() {
   const [placing, setPlacing] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [serverErrors, setServerErrors] = useState<Errors>({});
+  const [codeInput, setCodeInput] = useState('');
+  const [code, setCode] = useState('');
 
   const methods = options?.deliveryMethods ?? [];
   const available = (m: Method) => !m.cities || !form.city || m.cities.includes(form.city);
@@ -87,9 +89,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!form.city || !delivery || !lines.length) { setQuote(null); return; }
     let live = true;
-    const t = setTimeout(() => checkoutApi.quote(form.city, delivery.code).then((q) => { if (live) setQuote(q); }, () => { if (live) setQuote(null); }), 150);
+    const t = setTimeout(() => checkoutApi.quote(form.city, delivery.code, code).then((q) => { if (live) setQuote(q); }, () => { if (live) setQuote(null); }), 150);
     return () => { live = false; clearTimeout(t); };
-  }, [form.city, delivery?.code, bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [form.city, delivery?.code, bagKey, code]); // eslint-disable-line react-hooks/exhaustive-deps
   const fee = quote ? quote.deliveryTotal : null;
   const total = quote ? quote.total : subtotal;
   const errors = useMemo(() => ({ ...(attempted ? validate(form, collect) : {}), ...serverErrors }), [attempted, form, collect, serverErrors]);
@@ -112,7 +114,7 @@ export default function CheckoutPage() {
         email: form.email.trim(), fullName: `${form.firstName.trim()} ${form.lastName.trim()}`, phone: form.phone.trim(),
         addressLine1: collect ? '' : form.line1.trim(), suburb: collect ? '' : form.suburb.trim(), city: form.city,
         instructions: collect ? '' : form.instructions.trim(), deliveryMethod: delivery.code, paymentMethod: payment.code,
-        expectedTotal: quote.total,
+        expectedTotal: quote.total, couponCode: quote.coupon?.code ?? '',
       });
       placed.current = true;
       navigate(`/order-confirmation/${order.number}`, { replace: true });
@@ -120,6 +122,7 @@ export default function CheckoutPage() {
     } catch (err) {
       setPlacing(false);
       if (!(err instanceof ApiError)) return toast('We couldn’t place your order. Please try again.');
+      if (err.fields.coupon_code || err.fields.couponCode) { setCode(''); toast((err.fields.coupon_code ?? err.fields.couponCode)[0]); return; }
       const mapped = Object.fromEntries(Object.entries(err.fields).flatMap(([k, v]) => (FIELD[k] ? [[FIELD[k], v[0]]] : [])));
       if (Object.keys(mapped).length) { setServerErrors(mapped); requestAnimationFrame(() => focusFirstError(formRef.current!)); }
       else toast(err.message);
@@ -127,7 +130,7 @@ export default function CheckoutPage() {
     }
   };
 
-  const summary = <Summary fee={fee} total={total} parts={quote?.parts} />;
+  const summary = <Summary fee={fee} total={total} parts={quote?.parts} quote={quote} />;
 
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -185,6 +188,17 @@ export default function CheckoutPage() {
             <p className="mt-3 text-sm text-soft">Card and mobile money payments are coming soon. We will never ask for card or wallet details on this page.</p>
           </Section>
 
+          <Section title="Promo code">
+            <div className="flex items-start gap-3">
+              <Field label="Code" optional className="flex-1" autoComplete="off" value={codeInput} error={code && quote?.couponError ? quote.couponError : undefined}
+                hint={quote?.coupon ? `${quote.coupon.code} applied${quote.coupon.description ? `: ${quote.coupon.description}` : ''}.` : code && !form.city ? 'Choose your city above and we’ll check the code.' : 'Codes don’t apply to $2 Edit or sale pieces.'}
+                onChange={(e) => setCodeInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCode(codeInput.trim()); } }} />
+              {quote?.coupon && code
+                ? <Button variant="outline" className="mt-7 min-h-12" onClick={() => { setCode(''); setCodeInput(''); }}>Remove</Button>
+                : <Button variant="outline" className="mt-7 min-h-12" disabled={!codeInput.trim()} onClick={() => setCode(codeInput.trim())}>Apply</Button>}
+            </div>
+          </Section>
+
           <Button type="submit" disabled={placing} className="mt-10 min-h-14 w-full disabled:bg-ink disabled:text-paper">
             {placing ? <><LoaderCircle size={17} strokeWidth={1.6} className="animate-spin" />Placing your order</> : quote ? <>Place order, {money(total)}</> : <>Place order</>}
           </Button>
@@ -202,7 +216,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="mt-10"><h2 className="display mb-5 text-2xl">{title}</h2>{children}</section>;
 }
 
-function Summary({ fee, total, parts }: { fee: number | null; total: number; parts?: Quote['parts'] }) {
+function Summary({ fee, total, parts, quote }: { fee: number | null; total: number; parts?: Quote['parts']; quote: Quote | null }) {
   const { lines, subtotal } = useCart();
   return (
     <>
@@ -211,12 +225,13 @@ function Summary({ fee, total, parts }: { fee: number | null; total: number; par
           <li key={l.key} className="flex gap-4">
             <div className="relative h-20 w-15 shrink-0 overflow-hidden bg-beige"><Photo shot={l.image} alt="" ratio="3:4" sizes="60px" maxWidth={240} /></div>
             <div className="min-w-0 flex-1"><p className="leading-snug font-medium">{l.product.name}</p><p className="text-sm text-soft">{l.colour}{l.size !== 'One size' && `, size ${l.size}`}</p><p className="text-sm text-soft">Quantity {l.quantity}</p></div>
-            <p className="tabular-nums">{money(l.lineTotal)}</p>
+            <div className="text-right tabular-nums"><p>{money(l.lineTotal)}</p>{l.product.originalPrice && l.product.offer && <s className="text-sm text-muted">{money(l.product.originalPrice * l.quantity)}</s>}</div>
           </li>
         ))}
       </ul>
       <dl className="mt-6 space-y-2 border-t border-champagne/60 pt-5">
         <div className="flex justify-between text-soft"><dt>Subtotal</dt><dd className="tabular-nums">{money(subtotal)}</dd></div>
+        {quote && quote.discountTotal > 0 && <div className="flex justify-between"><dt>Code {quote.coupon?.code}</dt><dd className="tabular-nums">−{money(quote.discountTotal)}</dd></div>}
         <div className="flex justify-between text-soft"><dt>Delivery{parts && parts.length > 1 && `, ${parts.length} shipments`}</dt><dd>{fee === null ? 'Choose a city' : fee ? <Ticker value={money(fee)} /> : 'Free'}</dd></div>
         {parts && parts.length > 1 && (
           <div className="space-y-1 pl-3 text-sm text-soft">
@@ -224,6 +239,7 @@ function Summary({ fee, total, parts }: { fee: number | null; total: number; par
             <p className="pt-1">Pieces from different sellers arrive separately.</p>
           </div>
         )}
+        {quote && quote.promotionSavings > 0 && <p className="text-sm text-soft">You save {money(quote.promotionSavings)} with $2 Edit and sale prices.</p>}
         <div className="flex items-baseline justify-between pt-3"><dt className="font-medium">Total <span className="font-normal text-soft">USD</span></dt><dd><Ticker value={money(total)} className="display text-3xl" /></dd></div>
       </dl>
     </>

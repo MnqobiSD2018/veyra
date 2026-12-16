@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from ..models import Category, Collection, MeasurementUnit, Product, ProductImage, SizeChart
@@ -37,6 +38,35 @@ class VariantSerializer(serializers.Serializer):
     stock = serializers.IntegerField(source="available")
 
 
+def offer_of(p):
+    """The product's live promotional price, worked out once per product (in bulk for lists)."""
+    if not hasattr(p, "_offer"):
+        from apps.promotions import offers
+
+        p._offer = offers.offer_for(p)
+    return p._offer
+
+
+class ProductListSerializer(serializers.ListSerializer):
+    def to_representation(self, data):
+        from apps.promotions import offers
+
+        items = list(data.all() if hasattr(data, "all") else data)
+        missing = [p for p in items if not hasattr(p, "_offer")]
+        found = offers.offers_for(missing)
+        for p in missing:
+            p._offer = found.get(p.pk)
+        return super().to_representation(items)
+
+
+class OfferSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=["deal", "flash"], help_text="deal: the $2 Edit; flash: a flash sale.")
+    label = serializers.CharField()
+    ends_at = serializers.DateTimeField(allow_null=True)
+    units_left = serializers.IntegerField(allow_null=True, help_text="$2 Edit: units left at $2.")
+    per_order_limit = serializers.IntegerField(allow_null=True, help_text="$2 Edit: the most one order can have at $2.")
+
+
 class ProductCardSerializer(serializers.ModelSerializer):
     """Everything a product card, the bag and the quick views need. Prices come from here, never from the browser."""
 
@@ -45,8 +75,9 @@ class ProductCardSerializer(serializers.ModelSerializer):
     group = serializers.CharField(source="category.group")
     category = serializers.CharField(source="category.name")
     type = serializers.CharField(source="product_type")
-    price = serializers.DecimalField(max_digits=10, decimal_places=2, coerce_to_string=False, allow_null=True)
-    original_price = serializers.DecimalField(source="compare_at_price", max_digits=10, decimal_places=2, coerce_to_string=False, allow_null=True)
+    price = serializers.SerializerMethodField(help_text="What the shopper pays now, promotions included.")
+    original_price = serializers.SerializerMethodField(help_text="The earlier price, shown struck through.")
+    offer = serializers.SerializerMethodField()
     colours = ColourSerializer(many=True)
     variants = VariantSerializer(many=True)
     sizes = serializers.SerializerMethodField()
@@ -59,11 +90,32 @@ class ProductCardSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ["id", "style_code", "slug", "name", "brand", "department", "group", "category", "type", "description", "material",
-                  "price", "original_price", "colours", "variants", "sizes", "sold_out_sizes", "stock", "stock_status",
+                  "price", "original_price", "offer", "colours", "variants", "sizes", "sold_out_sizes", "stock", "stock_status",
                   "featured", "is_new", "best_seller", "units_sold", "published_at"]
+        list_serializer_class = ProductListSerializer
 
     def get_id(self, p) -> str:
         return str(p.pk)
+
+    @staticmethod
+    def _money(v) -> float | None:
+        return None if v is None else float(v)
+
+    def get_price(self, p) -> float | None:
+        offer = offer_of(p)
+        return self._money(offer.unit_price if offer else p.price)
+
+    def get_original_price(self, p) -> float | None:
+        offer = offer_of(p)
+        return self._money(p.price if offer else p.compare_at_price)
+
+    @extend_schema_field(OfferSerializer(allow_null=True))
+    def get_offer(self, p):
+        offer = offer_of(p)
+        if offer is None:
+            return None
+        return {"kind": offer.kind, "label": offer.label, "ends_at": offer.ends_at, "units_left": offer.units_left,
+                "per_order_limit": offer.per_order_limit}
 
     def get_sizes(self, p) -> list[str]:
         seen = []

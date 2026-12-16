@@ -46,7 +46,7 @@ export function MobileMenu() {
           <motion.div key="root" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -40, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="flex min-h-full flex-col px-5 pb-8">
             <motion.ul variants={stagger} initial="hidden" animate="show" className="py-4">
               {items.map((n) => {
-                const row = cn('display flex min-h-13 w-full items-center justify-between text-left text-[1.7rem]', 'accent' in n && n.accent && 'text-sale');
+                const row = cn('display flex min-h-13 w-full items-center justify-between text-left text-[1.7rem]', 'accent' in n && n.accent && 'text-sale', 'edit' in n && n.edit && 'italic');
                 return (
                   <motion.li key={n.label} variants={riseItem}>
                     {'mega' in n && n.mega

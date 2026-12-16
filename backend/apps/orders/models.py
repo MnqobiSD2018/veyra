@@ -43,8 +43,10 @@ class Order(TimeStampedModel):
     currency = models.CharField(max_length=3, default="USD")
     subtotal = money()
     delivery_total = money(default=Decimal("0"))
-    discount_total = money(default=Decimal("0"))
+    discount_total = money(default=Decimal("0"), help_text="Coupon discount taken off the order. Paid for by VEYRA.")
     total = money()
+    coupon = models.ForeignKey("promotions.Coupon", null=True, blank=True, on_delete=models.PROTECT, related_name="orders")
+    coupon_code = models.CharField(max_length=30, blank=True)
     payment_due_at = models.DateTimeField(help_text="Unpaid after this, the order expires and its stock goes back on sale.")
     paid_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -84,7 +86,9 @@ class SellerOrder(TimeStampedModel):
     min_days = models.PositiveSmallIntegerField()
     max_days = models.PositiveSmallIntegerField()
     seller_payable = money(help_text="Owed to the seller for these lines: supplier price × quantity.")
-    markup_total = money(help_text="VEYRA's markup on these lines.")
+    markup_total = money(help_text="VEYRA's usual markup on these lines.")
+    promo_discount = money(default=Decimal("0"), help_text="Promotional discounts on these lines that VEYRA pays for.")
+    coupon_discount = money(default=Decimal("0"), help_text="This shipment's part of the order's coupon discount.")
     courier = models.CharField(max_length=80, blank=True)
     tracking_reference = models.CharField(max_length=80, blank=True)
     stock_confirmed_at = models.DateTimeField(null=True, blank=True)
@@ -126,6 +130,15 @@ class OrderLine(models.Model):
     line_total = money()
     seller_payable = money()
     markup_total = money()
+    # Promotions. seller_payable + markup_total - veyra_funded == line_total; seller_funded + veyra_funded == discount_total.
+    unit_regular_price = money(default=Decimal("0"), help_text="The approved price before any promotion.")
+    offer_kind = models.CharField(max_length=8, blank=True, help_text="deal ($2 Edit), flash (flash sale) or empty.")
+    deal = models.ForeignKey("dollar_deals.Deal", null=True, blank=True, on_delete=models.PROTECT, related_name="order_lines")
+    campaign_item = models.ForeignKey("promotions.CampaignItem", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    discount_total = money(default=Decimal("0"))
+    seller_funded = money(default=Decimal("0"))
+    veyra_funded = money(default=Decimal("0"))
+    coupon_discount = money(default=Decimal("0"))
 
     class Meta:
         ordering = ["id"]

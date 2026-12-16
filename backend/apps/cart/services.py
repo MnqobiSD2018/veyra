@@ -19,6 +19,7 @@ from apps.catalogue.models import Product, ProductVariant
 from apps.catalogue.services import storefront_products, with_details
 from apps.inventory.models import InventoryRecord
 from apps.inventory.services import OutOfStock
+from apps.promotions import offers as promo
 
 from .models import Cart, CartItem
 
@@ -109,25 +110,31 @@ def add(cart: Cart, product_ref, colour: str, size: str, quantity: int = 1) -> i
     item = CartItem.objects.filter(cart=cart, variant=variant).first()
     in_bag = item.quantity if item else 0
     room = min(available(variant.pk), MAX_PER_LINE) - in_bag
+    offer = promo.offer_for(product)
+    if offer and offer.limit is not None:
+        room = min(room, offer.limit - _in_bag(cart, product))
     adding = max(0, min(quantity, room))
     if adding == 0:
         left = available(variant.pk)
         if left == 0:
             raise OutOfStock(f"{_label(variant)} is sold out.")
+        if offer and offer.limit is not None:
+            raise CartProblem(f"You can buy up to {offer.limit} of {product.name} at ${offer.unit_price} in one order.")
         raise OutOfStock(f"All {min(left, MAX_PER_LINE)} of {_label(variant)} that you can order are already in your bag.")
+    price = offer.unit_price if offer else product.price
     if item:
         item.quantity += adding
-        item.price_seen = product.price
+        item.price_seen = price
         item.save(update_fields=["quantity", "price_seen"])
     else:
-        CartItem.objects.create(cart=cart, variant=variant, quantity=adding, price_seen=product.price)
+        CartItem.objects.create(cart=cart, variant=variant, quantity=adding, price_seen=price)
     cart.save(update_fields=["updated_at"])
     return adding
 
 
 @transaction.atomic
 def set_quantity(cart: Cart, item_id: int, quantity: int) -> None:
-    """Change a line. Zero removes it; more than is left is lowered to what is left."""
+    """Change a line. Zero removes it; more than is left (or than a promotion allows) is lowered."""
     cart = _lock(cart)
     item = CartItem.objects.select_related("variant__product", "variant__colour").filter(cart=cart, pk=item_id).first()
     if not item:
@@ -135,11 +142,22 @@ def set_quantity(cart: Cart, item_id: int, quantity: int) -> None:
     if quantity <= 0:
         item.delete()
     else:
+        offer = promo.offer_for(item.variant.product)
+        if offer and offer.limit is not None:
+            quantity = min(quantity, max(1, offer.limit - _in_bag(cart, item.variant.product, exclude=item.pk)))
         item.quantity = min(quantity, available(item.variant_id), MAX_PER_LINE)
         if item.quantity == 0:
             raise OutOfStock(f"{_label(item.variant)} is sold out.")
         item.save(update_fields=["quantity"])
     cart.save(update_fields=["updated_at"])
+
+
+def _in_bag(cart: Cart, product: Product, exclude: int | None = None) -> int:
+    """Units of this product already in the bag, over all its colours and sizes."""
+    qs = CartItem.objects.filter(cart=cart, variant__product=product)
+    if exclude:
+        qs = qs.exclude(pk=exclude)
+    return qs.aggregate(n=Sum("quantity"))["n"] or 0
 
 
 def remove(cart: Cart, item_id: int) -> None:
@@ -160,6 +178,7 @@ class Line:
     product: Product
     unit_price: Decimal
     available: int
+    offer: promo.Offer | None = None
 
     @property
     def line_total(self) -> Decimal:
@@ -189,6 +208,10 @@ def check(cart: Cart | None) -> Summary:
     cart = _lock(cart)
     items = list(cart.items.select_related("variant__product", "variant__colour"))
     products = on_sale({i.variant.product_id for i in items})
+    offers = promo.offers_for(products.values())
+    for p in products.values():
+        p._offer = offers.get(p.pk)  # so the bag's product cards show the same price without asking again
+    promo_used: dict[int, int] = {}
     stock = dict(InventoryRecord.objects.filter(variant__in=[i.variant_id for i in items]).values("variant")
                  .annotate(n=Sum(F("on_hand") - F("reserved"))).values_list("variant", "n"))
     for item in items:
@@ -204,19 +227,35 @@ def check(cart: Cart | None) -> Summary:
             summary.notices.append(f"{name} has sold out, so we took it out of your bag.")
             continue
         changed = []
+        offer = offers.get(product.pk)
+        price = offer.unit_price if offer else product.price
         if item.quantity > min(left, MAX_PER_LINE):
             item.quantity = min(left, MAX_PER_LINE)
             changed.append("quantity")
             summary.notices.append(f"Only {left} of {name} {'is' if left == 1 else 'are'} left, so we changed your bag to {item.quantity}.")
-        if item.price_seen is not None and item.price_seen != product.price:
-            direction = "gone down" if product.price < item.price_seen else "gone up"
-            summary.notices.append(f"The price of {product.name} has {direction} from ${item.price_seen} to ${product.price}.")
-        if item.price_seen != product.price:
-            item.price_seen = product.price
+        if offer and offer.limit is not None:
+            room = offer.limit - promo_used.get(product.pk, 0)
+            if room <= 0:
+                item.delete()
+                summary.notices.append(f"You can buy up to {offer.limit} of {product.name} at ${price} in one order, "
+                                       f"so we took {name} out of your bag.")
+                continue
+            if item.quantity > room:
+                item.quantity = room
+                changed.append("quantity")
+                summary.notices.append(f"You can buy up to {offer.limit} of {product.name} at ${price} in one order, "
+                                       f"so we changed your bag to {room}.")
+            promo_used[product.pk] = promo_used.get(product.pk, 0) + item.quantity
+        if item.price_seen is not None and item.price_seen != price:
+            direction = "gone down" if price < item.price_seen else "gone up"
+            summary.notices.append(f"The price of {product.name} has {direction} from ${item.price_seen} to ${price}.")
+        if item.price_seen != price:
+            item.price_seen = price
             changed.append("price_seen")
         if changed:
-            item.save(update_fields=changed)
-        summary.lines.append(Line(item, product, product.price, min(left, MAX_PER_LINE)))
+            item.save(update_fields=list(dict.fromkeys(changed)))
+        most = min(left, MAX_PER_LINE) if not (offer and offer.limit is not None) else min(left, MAX_PER_LINE, offer.limit)
+        summary.lines.append(Line(item, product, price, most, offer))
     return summary
 
 

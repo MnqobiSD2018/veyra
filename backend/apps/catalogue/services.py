@@ -207,6 +207,9 @@ class Listing:
     sort: str
 
 
+#: The `collection` value for the $2 Edit: every piece with a live $2 deal.
+TWO_DOLLAR_EDIT = "the-2-edit"
+
 SORTS = {"recommended", "newest", "price-asc", "price-desc", "best-selling", "relevance"}
 
 
@@ -222,7 +225,8 @@ def apply_scope(qs: QuerySet[Product], params) -> tuple[QuerySet[Product], Colle
     if _flag(params, "new"):
         qs = qs.filter(is_new=True)
     if _flag(params, "sale"):
-        qs = qs.filter(compare_at_price__gt=F("price"))
+        # Marked-down pieces and flash sales. The $2 Edit has its own page, so the sale doesn't read as a clearance bin.
+        qs = qs.filter(Q(compare_at_price__gt=F("price")) | Q(sale_price__isnull=False, deal_price__isnull=True))
     if _flag(params, "best_seller"):
         qs = qs.filter(is_best_seller=True)
     if _flag(params, "featured"):
@@ -231,7 +235,9 @@ def apply_scope(qs: QuerySet[Product], params) -> tuple[QuerySet[Product], Colle
         # Product ids, or style codes such as VY-001 (bags and orders saved before Step 3 hold those).
         codes = [i.upper() for i in ids if not i.isdigit() and re.fullmatch(r"[A-Za-z0-9-]{1,20}", i)]
         qs = qs.filter(Q(pk__in=[int(i) for i in ids if i.isdigit()]) | Q(style_code__in=codes))
-    if slug := params.get("collection"):
+    if (slug := params.get("collection")) == TWO_DOLLAR_EDIT:
+        qs = qs.filter(deal_price__isnull=False)
+    elif slug:
         collection = Collection.objects.filter(slug=slug).first()
         qs = qs.filter(collections=collection) if collection else qs.none()
     query = None
@@ -253,16 +259,18 @@ def apply_filters(qs: QuerySet[Product], params) -> QuerySet[Product]:
     if brands := _multi(params, "brand"):
         qs = qs.filter(brand__name__in=brands)
     if (lo := _number(params, "min_price")) is not None:
-        qs = qs.filter(price__gte=lo)
+        qs = qs.filter(effective_price__gte=lo)
     if (hi := _number(params, "max_price")) is not None:
-        qs = qs.filter(price__lte=hi)
+        qs = qs.filter(effective_price__lte=hi)
     if _flag(params, "in_stock"):
         qs = qs.filter(stock_total__gt=0)
     return qs
 
 
 def listing(params) -> Listing:
-    scope, collection, query = apply_scope(storefront_products(), params)
+    from apps.promotions import offers  # promotions reads the catalogue, so import here
+
+    scope, collection, query = apply_scope(offers.annotate(storefront_products()), params)
     results = apply_filters(scope, params)
     sort = params.get("sort") if params.get("sort") in SORTS else ("relevance" if query is not None else "recommended")
 
@@ -271,9 +279,9 @@ def listing(params) -> Listing:
     if sort == "newest":
         return Listing(scope, results.order_by(F("published_at").desc(nulls_last=True), "-id"), None, sort)
     if sort == "price-asc":
-        return Listing(scope, results.order_by("price", "-id"), None, sort)
+        return Listing(scope, results.order_by("effective_price", "-id"), None, sort)
     if sort == "price-desc":
-        return Listing(scope, results.order_by("-price", "-id"), None, sort)
+        return Listing(scope, results.order_by("-effective_price", "-id"), None, sort)
     if sort == "best-selling":
         return Listing(scope, results.order_by("-units_sold", "-id"), None, sort)
 
@@ -310,7 +318,7 @@ def size_rank(s: str) -> tuple[int, float, str]:
 
 def facets(scope: QuerySet[Product]) -> dict:
     ids = scope.values("pk")
-    prices = list(scope.values_list("price", flat=True))
+    prices = list(scope.values_list("effective_price" if "effective_price" in scope.query.annotations else "price", flat=True))
     colours = {}
     for name, hex_ in ProductColour.objects.filter(product__in=ids).values_list("name", "hex").order_by("name"):
         colours.setdefault(name, hex_)

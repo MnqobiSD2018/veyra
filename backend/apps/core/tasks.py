@@ -40,11 +40,13 @@ def task(name: str, *, on_failure: Callable | None = None):
     return register
 
 
-def enqueue(name: str, *, max_attempts: int = 3, **payload) -> Task:
+def enqueue(name: str, *, max_attempts: int = 3, run_after=None, **payload) -> Task:
+    """Queue a task. With `run_after` it waits until then (a worker picks it up; inline mode never runs it early)."""
     if name not in _REGISTRY:
         raise KeyError(f"No task called {name}.")
-    t = Task.objects.create(name=name, payload=payload, max_attempts=max_attempts, run_after=timezone.now())
-    if getattr(settings, "TASKS_RUN_INLINE", False):
+    now = timezone.now()
+    t = Task.objects.create(name=name, payload=payload, max_attempts=max_attempts, run_after=max(run_after or now, now))
+    if getattr(settings, "TASKS_RUN_INLINE", False) and t.run_after <= now:
         transaction.on_commit(lambda: run_task(t.pk))
     return t
 

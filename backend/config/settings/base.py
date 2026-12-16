@@ -48,6 +48,9 @@ LOCAL_APPS = [
     "apps.settlements",
     "apps.sellers",
     "apps.imaging",
+    "apps.promotions",
+    "apps.dollar_deals",
+    "apps.reviews",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -240,6 +243,14 @@ SPECTACULAR_SETTINGS = {
         "BusinessTypeEnum": "apps.sellers.models.BusinessType",
         "PhotoStatusEnum": "apps.imaging.models.PhotoStatus",
         "PhotoRejectionReasonEnum": "apps.imaging.models.RejectionReason",
+        "DealStatusEnum": "apps.dollar_deals.models.DealStatus",
+        "DealEventKindEnum": "apps.dollar_deals.models.DealEvent.Kind",
+        "FundingEnum": "apps.promotions.models.Funding",
+        "CampaignStatusEnum": "apps.promotions.models.CampaignStatus",
+        "CampaignKindEnum": "apps.promotions.models.CampaignKind",
+        "CouponKindEnum": "apps.promotions.models.CouponKind",
+        "ReviewStatusEnum": "apps.reviews.models.ReviewStatus",
+        "ReviewRejectionReasonEnum": "apps.reviews.models.RejectionReason",
     },
 }
 

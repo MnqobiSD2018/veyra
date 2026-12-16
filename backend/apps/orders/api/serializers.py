@@ -36,11 +36,13 @@ class CheckoutSerializer(serializers.Serializer):
     payment_method = serializers.CharField(max_length=20)
     expected_total = serializers.DecimalField(max_digits=12, decimal_places=2,
                                               help_text="The total the shopper was shown. The order is refused if it differs.")
+    coupon_code = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
 
 
 class CheckoutQuoteRequestSerializer(serializers.Serializer):
     city = serializers.CharField(max_length=80)
     delivery_method = serializers.CharField(max_length=30)
+    coupon_code = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
 
 
 class QuotePartSerializer(serializers.Serializer):
@@ -49,13 +51,23 @@ class QuotePartSerializer(serializers.Serializer):
     subtotal = money()
     delivery_fee = money()
     free_delivery = serializers.BooleanField(source="free_by_threshold")
+    discount = money()
+
+
+class AppliedCouponSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    description = serializers.CharField()
 
 
 class CheckoutQuoteSerializer(serializers.Serializer):
     parts = QuotePartSerializer(many=True)
     subtotal = money()
     delivery_total = money()
+    discount_total = money(help_text="Coupon discount.")
     total = money()
+    coupon = AppliedCouponSerializer(allow_null=True)
+    coupon_error = serializers.CharField(allow_blank=True, help_text="Why the code given didn’t apply; the totals leave it out.")
+    promotion_savings = money(help_text="What $2 Edit and sale prices save, compared with the regular prices.")
     notices = serializers.ListField(child=serializers.CharField())
 
 
@@ -64,11 +76,13 @@ class CheckoutQuoteSerializer(serializers.Serializer):
 class CustomerLineSerializer(serializers.ModelSerializer):
     product_id = serializers.SerializerMethodField()
     unit_price = money(source="unit_retail_price")
+    regular_price = money(source="unit_regular_price")
     line_total = money()
 
     class Meta:
         model = OrderLine
-        fields = ["product_id", "product_slug", "product_name", "colour", "size", "quantity", "unit_price", "line_total", "photo_id"]
+        fields = ["product_id", "product_slug", "product_name", "colour", "size", "quantity", "unit_price", "regular_price",
+                  "offer_kind", "line_total", "photo_id"]
 
     def get_product_id(self, line) -> str | None:
         return str(line.product_id) if line.product_id else None
@@ -138,7 +152,7 @@ class CustomerOrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ["number", "placed_at", "status", "status_label", "stage", "email", "full_name", "phone", "address_line1", "suburb",
                   "city", "instructions", "delivery_method_name", "is_collection", "currency", "subtotal", "delivery_total",
-                  "discount_total", "total", "payment_due_at", "paid_at", "payment", "shipments", "timeline", "can_cancel", "refunds"]
+                  "discount_total", "coupon_code", "total", "payment_due_at", "paid_at", "payment", "shipments", "timeline", "can_cancel", "refunds"]
 
     def get_refunds(self, order) -> list[dict]:
         return [{"number": r.number, "shipment": r.suborder.number if r.suborder_id else None, "amount": r.amount,

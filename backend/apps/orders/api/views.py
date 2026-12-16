@@ -5,7 +5,7 @@ from django.views.decorators.csrf import csrf_protect
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -22,6 +22,7 @@ from apps.shipping import services as shipping
 from apps.shipping.models import DeliveryMethod
 
 from .. import services
+from ..services import ZERO
 from ..models import Order, OrderEvent, OrderLine, OrderStatus, SellerOrder, ShipmentIssue
 from .serializers import (AdvanceSerializer, CancelSerializer, CheckoutSerializer, CustomerOrderSerializer, OrderListSerializer,
                           CheckoutQuoteRequestSerializer, CheckoutQuoteSerializer, PayRefundSerializer, RefundPaymentSerializer,
@@ -82,11 +83,24 @@ class CheckoutQuoteView(APIView):
         d = _body(CheckoutQuoteRequestSerializer, request)
         method = services.delivery_method(d["delivery_method"], d["city"])
         summary = cart_service.check(cart_service.cart_for(request))
-        q = services.quote(summary, method, d["city"])
+        applied, coupon_error = None, ""
+        if d["coupon_code"].strip():
+            user = request.user if request.user.is_authenticated else None
+            try:
+                applied = services.apply_coupon(summary, d["coupon_code"], user=user)
+                services.quote(summary, method, d["city"], applied)  # refuses a code that would pay for everything
+            except ValidationError as e:  # a code that doesn't work leaves the rest of the quote as it was
+                applied, coupon_error = None, str((e.detail.get("coupon_code") or ["That code isn’t valid."])[0])
+        q = services.quote(summary, method, d["city"], applied)
         parts = [{"seller_name": p.seller_name, "items": sum(l.item.quantity for l in p.lines), "subtotal": p.subtotal,
-                  "delivery_fee": p.delivery_fee, "free_by_threshold": p.free_by_threshold} for p in q.parts]
+                  "delivery_fee": p.delivery_fee, "free_by_threshold": p.free_by_threshold, "discount": p.coupon_discount}
+                 for p in q.parts]
+        savings = sum(((l.offer.regular_price - l.unit_price) * l.item.quantity for l in summary.lines if l.offer), ZERO)
+        coupon = {"code": applied.coupon.code, "description": applied.coupon.description} if applied else None
         return Response(CheckoutQuoteSerializer({"parts": parts, "subtotal": q.subtotal, "delivery_total": q.delivery_total,
-                                         "total": q.total, "notices": summary.notices}).data)
+                                                 "discount_total": q.discount_total, "total": q.total, "coupon": coupon,
+                                                 "coupon_error": coupon_error, "promotion_savings": savings,
+                                                 "notices": summary.notices}).data)
 
 
 PlacedSerializer = inline_serializer("PlacedOrder", {"order": CustomerOrderSerializer()})
@@ -104,7 +118,8 @@ class CheckoutView(APIView):
     def post(self, request):
         d = _body(CheckoutSerializer, request)
         contact = services.Contact(d["email"], d["full_name"], d["phone"], d["address_line1"], d["suburb"], d["city"], d["instructions"])
-        order, _ = services.place_order(request, contact, d["delivery_method"], d["payment_method"], d["expected_total"])
+        order, _ = services.place_order(request, contact, d["delivery_method"], d["payment_method"], d["expected_total"],
+                                        d["coupon_code"])
         order = orders_with_details(Order.objects.filter(pk=order.pk)).get()
         return Response({"order": CustomerOrderSerializer(order).data}, status=201)
 

@@ -15,6 +15,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import F
+from django.db.models.functions import Greatest, Least
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 
@@ -25,7 +27,8 @@ from apps.inventory.models import InventoryRecord, StockReservation
 from apps.ledger import services as ledger
 from apps.ledger.models import Account, LedgerTransaction
 from apps.payments import providers
-from apps.pricing import services as pricing
+from apps.dollar_deals.models import Deal
+from apps.promotions import coupons, offers
 from apps.shipping import services as shipping
 from apps.settlements import services as settlements
 from apps.shipping.models import DeliveryMethod
@@ -63,6 +66,7 @@ class Part:
     subtotal: Decimal = ZERO
     delivery_fee: Decimal = ZERO
     free_by_threshold: bool = False
+    coupon_discount: Decimal = ZERO
 
 
 @dataclass
@@ -70,6 +74,7 @@ class Quote:
     parts: list[Part]
     method: DeliveryMethod
     city: str
+    coupon: coupons.Applied | None = None
 
     @property
     def subtotal(self) -> Decimal:
@@ -80,8 +85,12 @@ class Quote:
         return sum((p.delivery_fee for p in self.parts), ZERO)
 
     @property
+    def discount_total(self) -> Decimal:
+        return self.coupon.discount if self.coupon else ZERO
+
+    @property
     def total(self) -> Decimal:
-        return self.subtotal + self.delivery_total
+        return self.subtotal - self.discount_total + self.delivery_total
 
 
 def seller_name(seller) -> str:
@@ -90,18 +99,32 @@ def seller_name(seller) -> str:
     return seller.get_full_name().strip() or "A VEYRA partner"
 
 
-def quote(summary: cart_service.Summary, method: DeliveryMethod, city: str) -> Quote:
-    """Split the bag by seller and price delivery for each part."""
+def apply_coupon(summary: cart_service.Summary, code: str, *, user=None, email: str = "", lock: bool = False) -> coupons.Applied:
+    """Work out a coupon's discount on the bag's full-price pieces, shared over those lines to the cent."""
+    coupon = coupons.find(code, lock=lock)
+    eligible = [l for l in summary.lines if l.offer is None]
+    amount = coupons.discount_for(coupon, sum((l.line_total for l in eligible), ZERO), user=user, email=email)
+    shares = coupons.allocate(amount, [l.line_total for l in eligible])
+    return coupons.Applied(coupon, amount, {l.item.pk: share for l, share in zip(eligible, shares)})
+
+
+def quote(summary: cart_service.Summary, method: DeliveryMethod, city: str, coupon: coupons.Applied | None = None) -> Quote:
+    """Split the bag by seller, price delivery for each part and share out any coupon discount."""
     parts: "OrderedDict[int | None, Part]" = OrderedDict()
     for line in sorted(summary.lines, key=lambda l: (l.product.seller_id is not None, l.product.seller_id or 0)):
         seller = line.product.seller
         part = parts.setdefault(seller and seller.pk, Part(seller and seller.pk, seller_name(seller)))
         part.lines.append(line)
         part.subtotal += line.line_total
+        if coupon:
+            part.coupon_discount += coupon.shares.get(line.item.pk, ZERO)
     for part in parts.values():
         fee = shipping.fee_for(method, city, part.seller_id, part.subtotal)
         part.delivery_fee, part.free_by_threshold = fee.amount, fee.free_by_threshold
-    return Quote(list(parts.values()), method, city)
+    q = Quote(list(parts.values()), method, city, coupon)
+    if coupon and q.total <= ZERO:
+        raise ValidationError({"coupon_code": ["That code can’t pay for the whole order."]})
+    return q
 
 
 def delivery_method(code: str, city: str) -> DeliveryMethod:
@@ -164,7 +187,8 @@ def check_contact(c: Contact, collection: bool) -> None:
 
 
 @transaction.atomic
-def place_order(request, contact: Contact, method_code: str, payment_code: str, expected_total: Decimal) -> tuple[Order, dict]:
+def place_order(request, contact: Contact, method_code: str, payment_code: str, expected_total: Decimal,
+                coupon_code: str = "") -> tuple[Order, dict]:
     """
     Turn the shopper's bag into an order. Refuses (and changes nothing) if the bag changed, the total differs from
     the one the shopper saw, or any piece cannot be held.
@@ -181,30 +205,36 @@ def place_order(request, contact: Contact, method_code: str, payment_code: str, 
         raise CheckoutConflict("Your bag changed. Please check it before you pay.")
     if not summary.lines:
         raise CheckoutConflict("Your bag is empty.")
-    q = quote(summary, method, contact.city)
+    user = request.user if request.user.is_authenticated else None
+    # The coupon row is locked so two orders can't both take its last use.
+    applied = apply_coupon(summary, coupon_code, user=user, email=contact.email, lock=True) if coupon_code.strip() else None
+    q = quote(summary, method, contact.city, applied)
     if q.total != expected_total:
         raise CheckoutConflict(f"The total is now {q.total}, not {expected_total}. Please check your order before you pay.")
 
     now = timezone.now()
     minutes = provider.payment_minutes()
     number = _new_number()
-    user = request.user if request.user.is_authenticated else None
     order = Order.objects.create(
         number=number, user=user, email=contact.email.strip().lower(), full_name=contact.full_name.strip(),
         phone=re.sub(r"[\s-]", "", contact.phone), address_line1="" if collection else contact.address_line1.strip(),
         suburb="" if collection else contact.suburb.strip(), city=contact.city, instructions=contact.instructions.strip()[:300],
         delivery_method=method, delivery_method_name=method.name, is_collection=collection, payment_method=provider.code,
-        subtotal=q.subtotal, delivery_total=q.delivery_total, total=q.total, payment_due_at=now + timedelta(minutes=minutes))
+        subtotal=q.subtotal, delivery_total=q.delivery_total, discount_total=q.discount_total, total=q.total,
+        coupon=applied.coupon if applied else None, coupon_code=applied.coupon.code if applied else "",
+        payment_due_at=now + timedelta(minutes=minutes))
 
     for i, part in enumerate(q.parts):
         sub = SellerOrder.objects.create(
             order=order, seller_id=part.seller_id, seller_name=part.seller_name, number=f"{number}-{chr(65 + i)}",
             subtotal=part.subtotal, delivery_fee=part.delivery_fee, delivery_free_by_threshold=part.free_by_threshold,
-            min_days=method.min_days, max_days=method.max_days, seller_payable=ZERO, markup_total=ZERO)
-        payable = markup = ZERO
+            min_days=method.min_days, max_days=method.max_days, seller_payable=ZERO, markup_total=ZERO,
+            coupon_discount=part.coupon_discount)
+        payable = markup = promo = ZERO
         for line in part.lines:
             item, product = line.item, line.product
-            price = pricing.price_line(product, item.quantity)  # read fresh from pricing, never from the bag
+            offer = _claim_offer(line.offer, item.quantity)
+            price = offers.price(product, item.quantity, offer)  # read fresh from pricing, never from the bag
             if price.unit_retail_price != line.unit_price:
                 raise CheckoutConflict("A price changed while you were checking out. Please check your bag.")
             # Held a little longer than the payment window, so the order expires (and releases it) first.
@@ -215,10 +245,14 @@ def place_order(request, contact: Contact, method_code: str, payment_code: str, 
                 product_slug=product.slug, style_code=product.style_code, sku=item.variant.sku, colour=item.variant.colour.name,
                 size=item.variant.size, photo_id=image.photo_id if image else "", quantity=item.quantity, currency=price.currency,
                 unit_supplier_price=price.unit_supplier_price, unit_retail_price=price.unit_retail_price, unit_markup=price.unit_markup,
-                line_total=price.line_total, seller_payable=price.seller_payable, markup_total=price.markup_total)
+                line_total=price.line_total, seller_payable=price.seller_payable, markup_total=price.markup_total,
+                unit_regular_price=price.unit_regular_price, offer_kind=price.offer_kind, deal_id=price.deal_id,
+                campaign_item_id=price.campaign_item_id, discount_total=price.discount_total, seller_funded=price.seller_funded,
+                veyra_funded=price.veyra_funded, coupon_discount=applied.shares.get(item.pk, ZERO) if applied else ZERO)
             payable += price.seller_payable
             markup += price.markup_total
-        SellerOrder.objects.filter(pk=sub.pk).update(seller_payable=payable, markup_total=markup)
+            promo += price.veyra_funded
+        SellerOrder.objects.filter(pk=sub.pk).update(seller_payable=payable, markup_total=markup, promo_discount=promo)
         sub.seller_payable = payable
         settlements.create_for(sub)
 
@@ -230,6 +264,32 @@ def place_order(request, contact: Contact, method_code: str, payment_code: str, 
     _remember_guest_order(request, order)
     log.info("order %s placed: %s parts, total %s", number, len(q.parts), q.total)
     return order, payment.instructions
+
+
+def _claim_offer(offer: offers.Offer | None, quantity: int) -> offers.Offer | None:
+    """Take units from a $2 deal for this order. The deal is locked, so two shoppers can't both get its last unit."""
+    if offer is None or offer.kind != offers.DEAL:
+        return offer
+    deal = Deal.objects.select_for_update().get(pk=offer.deal_id)
+    if not offers.live_deals().filter(pk=deal.pk).exists() or deal.units_left < quantity:
+        left = deal.units_left if offers.live_deals().filter(pk=deal.pk).exists() else 0
+        raise CheckoutConflict(f"Only {left} {'is' if left == 1 else 'are'} left at $2. Please check your bag." if left
+                               else "A $2 piece in your bag has just sold out at that price. Please check your bag.")
+    if quantity > deal.per_order_limit:
+        raise CheckoutConflict(f"You can buy up to {deal.per_order_limit} at $2 in one order. Please check your bag.")
+    Deal.objects.filter(pk=deal.pk).update(units_claimed=F("units_claimed") + quantity)
+    return offer
+
+
+def _give_back_deal_units(order: Order) -> None:
+    for line in OrderLine.objects.filter(suborder__order=order, deal__isnull=False):
+        Deal.objects.filter(pk=line.deal_id).update(units_claimed=Greatest(F("units_claimed") - line.quantity, 0))
+
+
+def _retake_deal_units(order: Order) -> None:
+    """A lapsed order paid late keeps its $2 price (the customer paid it); its units count against the deal again."""
+    for line in OrderLine.objects.filter(suborder__order=order, deal__isnull=False):
+        Deal.objects.filter(pk=line.deal_id).update(units_claimed=Least(F("units_claimed") + line.quantity, F("units_offered")))
 
 
 GUEST_ORDERS_KEY = "veyra_orders"
@@ -276,6 +336,7 @@ def payment_verified(payment, user=None) -> Order:
         except inventory.OutOfStock:
             held = False
 
+    lapsed_order = order.status in {OrderStatus.EXPIRED, OrderStatus.CANCELLED}
     order.paid_at = now
     if not held:
         order.status = OrderStatus.NEEDS_ATTENTION
@@ -289,6 +350,8 @@ def payment_verified(payment, user=None) -> Order:
             settlements.refresh(sub)
         return order
 
+    if lapsed_order:
+        _retake_deal_units(order)
     for line in lines:
         if line.reservation and line.reservation.status == StockReservation.Status.ACTIVE:
             inventory.complete_reservation(line.reservation, user)
@@ -300,7 +363,9 @@ def payment_verified(payment, user=None) -> Order:
 
     entries = [ledger.Line(Account.CASH, debit=order.total)]
     for sub in subs:
-        entries += [ledger.Line(Account.SELLER_PAYABLE, credit=sub.seller_payable, seller_id=sub.seller_id, suborder_id=sub.pk),
+        # Discounts VEYRA pays for (promotional prices and coupons) are recorded, never hidden in a smaller markup.
+        entries += [ledger.Line(Account.DISCOUNTS, debit=sub.promo_discount + sub.coupon_discount, suborder_id=sub.pk),
+                    ledger.Line(Account.SELLER_PAYABLE, credit=sub.seller_payable, seller_id=sub.seller_id, suborder_id=sub.pk),
                     ledger.Line(Account.MARKUP_REVENUE, credit=sub.markup_total, suborder_id=sub.pk),
                     ledger.Line(Account.DELIVERY_FEES, credit=sub.delivery_fee, suborder_id=sub.pk)]
     ledger.post(LedgerTransaction.Kind.PAYMENT_RECEIVED, f"Payment {payment.reference} for {order.number}", entries,
@@ -318,6 +383,7 @@ def _release(order: Order, user=None, expired=False) -> None:
     for line in OrderLine.objects.filter(suborder__order=order).select_related("reservation"):
         if line.reservation and line.reservation.status == StockReservation.Status.ACTIVE:
             inventory.release_reservation(line.reservation, user, expired=expired)
+    _give_back_deal_units(order)
 
 
 @transaction.atomic
@@ -538,8 +604,8 @@ def refund_shipment(sub: SellerOrder, user, reason: str, returns: dict[int, str]
     if {l.pk for l in lines} != set(returns) or any(v not in RETURN_CHOICES for v in returns.values()):
         raise ValidationError({"returns": ["Say for every piece whether it came back, and in what condition."]})
 
-    amount = sub.subtotal + sub.delivery_fee
-    if sub.seller_payable + sub.markup_total != sub.subtotal:
+    amount = sub.subtotal - sub.coupon_discount + sub.delivery_fee
+    if sub.seller_payable + sub.markup_total - sub.promo_discount != sub.subtotal:
         raise OrderRuleBroken("This shipment’s amounts don’t add up. Contact finance.")
     now = timezone.now()
     for line in lines:
@@ -555,6 +621,7 @@ def refund_shipment(sub: SellerOrder, user, reason: str, returns: dict[int, str]
         ledger.Line(Account.SELLER_PAYABLE, debit=sub.seller_payable, seller_id=sub.seller_id, suborder_id=sub.pk),
         ledger.Line(Account.MARKUP_REVENUE, debit=sub.markup_total, suborder_id=sub.pk),
         ledger.Line(Account.DELIVERY_FEES, debit=sub.delivery_fee, suborder_id=sub.pk),
+        ledger.Line(Account.DISCOUNTS, credit=sub.promo_discount + sub.coupon_discount, suborder_id=sub.pk),
         ledger.Line(Account.REFUND_LIABILITY, credit=amount, suborder_id=sub.pk),
     ], order=order, user=user)
 

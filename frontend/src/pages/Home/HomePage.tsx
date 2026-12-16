@@ -11,6 +11,7 @@ import { Collections } from './Collections';
 import { EditorialBanner } from './EditorialBanner';
 import { Hero } from './Hero';
 import { Newsletter } from './Newsletter';
+import { TwoDollarBand } from './TwoDollarBand';
 
 export function HomePage() {
   useTitle();
@@ -39,6 +40,8 @@ export function HomePage() {
         <SectionHead title="TRENDING NOW" to="/shop" linkLabel="View all" />
         {data ? <ProductGrid products={data.trending} /> : <ProductGridSkeleton />}
       </section>
+
+      <TwoDollarBand />
 
       {data && data.newArrivals.length > 0 && <div className="pt-20 lg:pt-32"><ProductCarousel title="New arrivals" products={data.newArrivals} to="/new" /></div>}
 

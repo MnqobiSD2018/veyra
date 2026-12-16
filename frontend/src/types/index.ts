@@ -25,8 +25,12 @@ export interface Product {
   type: string;
   description: string;
   material: string;
+  /** What the shopper pays now, promotions included. */
   price: number;
+  /** The earlier price, shown struck through. */
   originalPrice?: number | null;
+  /** A live promotional price: the $2 Edit or a flash sale. */
+  offer?: Offer | null;
   colours: ProductColour[];
   variants: Variant[];
   sizes: string[];
@@ -39,6 +43,15 @@ export interface Product {
   bestSeller: boolean;
   unitsSold: number;
   publishedAt: string | null;
+}
+
+export interface Offer {
+  kind: 'deal' | 'flash';
+  label: string;
+  endsAt: string | null;
+  /** The $2 Edit: units left at $2, and the most one order can have. */
+  unitsLeft: number | null;
+  perOrderLimit: number | null;
 }
 
 export interface SizeChart { name: string; slug: string; columns: string[]; rows: string[][]; note: string }

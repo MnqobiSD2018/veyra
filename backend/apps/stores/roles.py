@@ -25,6 +25,7 @@ class StoreCapability:
     STAFF_MANAGE = "staff.manage"
     ORDERS_FULFIL = "orders.fulfil"  # the store's online orders: confirm stock, accept, dispatch, report problems
     PRODUCTS_MANAGE = "products.manage"  # the store's product photos (and, from Step 13, its listings)
+    DEALS_SUBMIT = "deals.submit"  # offer pieces to the $2 Edit, which changes what the store earns (owner only)
     FINANCE_VIEW = "finance.view"  # what VEYRA owes the store, settlements, payouts and payout details (owner only)
 
 

@@ -152,6 +152,15 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Processing runs through a small task queue in the database. In development it runs straight after each request; in production set `TASKS_RUN_INLINE=False` and run `python manage.py run_tasks` (or `run_tasks --once` from a scheduler).
 - **Photoroom is not integrated.** It is registered as a provider but switched off until it can be built and tested with a key. `IMAGE_PROVIDER=local` is the default.
 
+## The $2 Edit, promotions and reviews
+
+- **The $2 Edit** (`/the-2-edit`): pieces at exactly $2, a few of each, limited per order. Store owners offer a piece from `/seller/deals` and see, before sending, the discount, who pays it and what they earn per unit. VEYRA approves, rejects or removes deals at `/api/v1/manage/deals/` and sets who funds the discount (VEYRA, the seller or shared) at `/api/v1/manage/deal-settings/`. The price, units left and per-order limit are checked on the server in the bag and at checkout.
+- **Campaigns and flash sales** (`/api/v1/manage/campaigns/`) and **coupons** (`/api/v1/manage/coupons/`) are funded by VEYRA. Coupons don't apply to $2 Edit or flash-sale pieces.
+- Every order line records its regular price, the offer and who paid for the discount; the ledger posts discounts as a cost, never hidden in the margin.
+- Deals and campaigns end on time through the `promotions.expire` task, so production needs `run_tasks` running (see Product photos).
+- **Reviews**: only customers whose piece was delivered (and not refunded) can review it, once. Every review is read by staff (`/api/v1/manage/reviews/`) before it is published.
+- The admin screens for all of this arrive in Step 14.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.

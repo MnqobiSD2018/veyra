@@ -7,7 +7,7 @@ export type OrderStatus = 'awaiting_payment' | 'paid' | 'cancelled' | 'expired' 
 
 export interface OrderLine {
   productId: string | null; productSlug: string; productName: string; colour: string; size: string;
-  quantity: number; unitPrice: number; lineTotal: number; photoId: string;
+  quantity: number; unitPrice: number; regularPrice: number; offerKind: '' | 'deal' | 'flash'; lineTotal: number; photoId: string;
 }
 export interface Shipment {
   number: string; sellerName: string; status: string; statusLabel: string; stage: OrderStage; subtotal: number; deliveryFee: number;
@@ -23,7 +23,7 @@ export interface Order {
   number: string; placedAt: string; status: OrderStatus; statusLabel: string; stage: OrderStage;
   email: string; fullName: string; phone: string; addressLine1: string; suburb: string; city: string; instructions: string;
   deliveryMethodName: string; isCollection: boolean; currency: string;
-  subtotal: number; deliveryTotal: number; discountTotal: number; total: number;
+  subtotal: number; deliveryTotal: number; discountTotal: number; couponCode: string; total: number;
   paymentDueAt: string; paidAt: string | null;
   payment: { reference: string; status: string; method: string; instructions: PaymentInstructions | null } | null;
   shipments: Shipment[]; timeline: OrderEvent[]; canCancel: boolean; refunds: Refund[];
@@ -39,17 +39,22 @@ export interface CheckoutOptions {
   paymentMethods: { code: string; name: string; detail: string }[];
 }
 export interface Quote {
-  parts: { sellerName: string; items: number; subtotal: number; deliveryFee: number; freeDelivery: boolean }[];
-  subtotal: number; deliveryTotal: number; total: number; notices: string[];
+  parts: { sellerName: string; items: number; subtotal: number; deliveryFee: number; freeDelivery: boolean; discount: number }[];
+  subtotal: number; deliveryTotal: number; discountTotal: number; total: number; notices: string[];
+  coupon: { code: string; description: string } | null;
+  /** Why the code given didn't apply. The totals leave it out. */
+  couponError: string;
+  /** What $2 Edit and sale prices save on this bag. */
+  promotionSavings: number;
 }
 export interface PlaceOrder {
   email: string; fullName: string; phone: string; addressLine1: string; suburb: string; city: string; instructions: string;
-  deliveryMethod: string; paymentMethod: string; expectedTotal: number;
+  deliveryMethod: string; paymentMethod: string; expectedTotal: number; couponCode?: string;
 }
 
 export const checkoutApi = {
   options: () => api.get<CheckoutOptions>('checkout/options/'),
-  quote: (city: string, deliveryMethod: string) => api.post<Quote>('checkout/quote/', { city, deliveryMethod }),
+  quote: (city: string, deliveryMethod: string, couponCode = '') => api.post<Quote>('checkout/quote/', { city, deliveryMethod, couponCode }),
   place: (body: PlaceOrder) => api.post<{ order: Order }>('checkout/', body),
 };
 

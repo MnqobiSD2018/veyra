@@ -6,6 +6,7 @@ import { UIProvider } from '@/context/UIContext';
 import { categoryPages } from '@/data/categories';
 import { HomePage } from '@/pages/Home/HomePage';
 import { CategoryRoute, CollectionRoute } from '@/pages/Shop/ShopPage';
+import { TwoDollarEditPage } from '@/pages/TwoDollarEdit/TwoDollarEditPage';
 import { ErrorPage, NotFoundPage } from '@/pages/Info/NotFoundPage';
 
 const ProductPage = lazy(() => import('@/pages/ProductDetails/ProductPage'));
@@ -19,6 +20,7 @@ const RegisterPage = lazy(() => import('@/pages/Auth/RegisterPage'));
 const ApplyToSellPage = lazy(() => import('@/pages/Sell/SellPage'));
 const SellerProductsPage = lazy(() => import('@/pages/Seller/ProductsPage'));
 const SellerPhotosPage = lazy(() => import('@/pages/Seller/PhotosPage'));
+const SellerDealsPage = lazy(() => import('@/pages/Seller/DealsPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/Auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/Auth/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/pages/Auth/VerifyEmailPage'));
@@ -65,6 +67,7 @@ export const router = createBrowserRouter([
       { path: 'payouts', element: <PayoutsPage /> },
       { path: 'products', element: <SellerProductsPage /> },
       { path: 'products/:id', element: <SellerPhotosPage /> },
+      { path: 'deals', element: <SellerDealsPage /> },
     ],
   },
   {
@@ -83,6 +86,7 @@ export const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/sell', element: <ApplyToSellPage /> },
+      { path: '/the-2-edit', element: <TwoDollarEditPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },

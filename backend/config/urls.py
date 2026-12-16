@@ -15,6 +15,9 @@ from apps.pos import api as pos_api
 from apps.settlements import api as settlements_api
 from apps.sellers import api as sellers_api
 from apps.imaging import api as imaging_api
+from apps.dollar_deals import api as deals_api
+from apps.promotions import api as promotions_api
+from apps.reviews import api as reviews_api
 from apps.stores import api as stores_api
 from apps.shipping import api as shipping_api
 from rest_framework.routers import SimpleRouter
@@ -34,6 +37,10 @@ staff_finance.register("payout-accounts", settlements_api.ManagePayoutAccountVie
 staff_finance.register("sellers", sellers_api.ManageSellerViewSet, basename="manage-seller")
 staff_finance.register("photos", imaging_api.ManagePhotoViewSet, basename="manage-photo")
 staff_finance.register("product-photos", imaging_api.ManageProductPhotoViewSet, basename="manage-product-photos")
+staff_finance.register("deals", deals_api.ManageDealViewSet, basename="manage-deal")
+staff_finance.register("campaigns", promotions_api.ManageCampaignViewSet, basename="manage-campaign")
+staff_finance.register("coupons", promotions_api.ManageCouponViewSet, basename="manage-coupon")
+staff_finance.register("reviews", reviews_api.ManageReviewViewSet, basename="manage-review")
 
 # A seller's store and till, under /api/v1/seller/.
 store_router = SimpleRouter()
@@ -46,6 +53,9 @@ finance_router.register("settlements", settlements_api.SellerSettlementViewSet, 
 finance_router.register("payouts", settlements_api.SellerPayoutViewSet, basename="seller-payout")
 photo_router = SimpleRouter()
 photo_router.register("products", imaging_api.SellerProductPhotoViewSet, basename="seller-product-photos")
+photo_router.register("deals", deals_api.SellerDealViewSet, basename="seller-deal")
+review_router = SimpleRouter()
+review_router.register("reviews", reviews_api.MyReviewViewSet, basename="my-review")
 
 api_v1 = [
     path("", include("apps.core.urls")),
@@ -63,6 +73,11 @@ api_v1 = [
     path("manage/settlement-policy/", settlements_api.SettlementPolicyView.as_view(), name="settlement-policy"),
     path("manage/", include(orders_urls.manage_extra_urls)),
     path("manage/photo-reasons/", imaging_api.PhotoReasonsView.as_view(), name="photo-reasons"),
+    path("manage/deal-settings/", deals_api.DealSettingsView.as_view(), name="deal-settings"),
+    path("promotions/live/", promotions_api.LivePromotionsView.as_view(), name="live-promotions"),
+    path("catalogue/products/<slug:slug>/reviews/", reviews_api.ProductReviewsView.as_view(), name="product-reviews"),
+    path("account/review-eligibility/", reviews_api.ReviewEligibilityView.as_view(), name="review-eligibility"),
+    path("account/", include(review_router.urls)),
     path("manage/", include(staff_finance.urls)),
     path("seller-application/", sellers_api.ApplicationView.as_view(), name="seller-application"),
     path("seller-application/submit/", sellers_api.ApplicationSubmitView.as_view(), name="seller-application-submit"),

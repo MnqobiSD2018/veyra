@@ -3,14 +3,17 @@ import type { Order, OrderLine, Shipment } from '@/services/orders';
 import { formatDate, money } from '@/utils/format';
 import { Photo } from './Photo';
 
-function Line({ line: l }: { line: OrderLine }) {
+function Line({ line: l, delivered }: { line: OrderLine; delivered?: boolean }) {
   const name = l.productSlug ? <Link to={`/product/${l.productSlug}`} className="leading-snug font-medium hover:opacity-65">{l.productName}</Link>
     : <span className="leading-snug font-medium">{l.productName}</span>;
   return (
     <li className="flex gap-4">
       <div className="relative h-24 w-18 shrink-0 overflow-hidden bg-beige">{l.photoId && <Photo shot={l.photoId} alt="" ratio="3:4" sizes="72px" maxWidth={240} />}</div>
-      <div className="min-w-0 flex-1">{name}<p className="text-sm text-soft">{l.colour}{l.size !== 'One size' && `, size ${l.size}`}</p><p className="text-sm text-soft">Quantity {l.quantity}</p></div>
-      <p className="tabular-nums">{money(l.lineTotal)}</p>
+      <div className="min-w-0 flex-1">{name}<p className="text-sm text-soft">{l.colour}{l.size !== 'One size' && `, size ${l.size}`}</p><p className="text-sm text-soft">Quantity {l.quantity}</p>{delivered && !!l.productSlug && <Link to={`/product/${l.productSlug}#reviews`} className="link-drawn mt-1 inline-block text-sm">Write a review</Link>}</div>
+      <div className="text-right tabular-nums">
+        <p>{money(l.lineTotal)}</p>
+        {l.offerKind && l.regularPrice > l.unitPrice && <p className="text-sm text-soft"><s className="text-muted">{money(l.regularPrice * l.quantity)}</s>{l.offerKind === 'deal' ? ' · $2 Edit' : ' · Flash sale'}</p>}
+      </div>
     </li>
   );
 }
@@ -24,14 +27,14 @@ function ShipmentNote({ s }: { s: Shipment }) {
 /** The pieces in an order. Orders from more than one seller arrive in separate shipments, so they are grouped. */
 export function OrderItems({ order }: { order: Order }) {
   if (order.shipments.length === 1) {
-    return <ul className="space-y-5">{order.shipments[0].lines.map((l, i) => <Line key={i} line={l} />)}</ul>;
+    return <ul className="space-y-5">{order.shipments[0].lines.map((l, i) => <Line key={i} line={l} delivered={!!order.shipments[0].deliveredAt && !order.shipments[0].refundedAt} />)}</ul>;
   }
   return (
     <div className="space-y-8">
       {order.shipments.map((s, n) => (
         <section key={s.number}>
           <div className="mb-4 border-b border-line pb-2"><h3 className="font-medium">Shipment {n + 1} of {order.shipments.length}, from {s.sellerName}</h3><ShipmentNote s={s} /></div>
-          <ul className="space-y-5">{s.lines.map((l, i) => <Line key={i} line={l} />)}</ul>
+          <ul className="space-y-5">{s.lines.map((l, i) => <Line key={i} line={l} delivered={!!s.deliveredAt && !s.refundedAt} />)}</ul>
         </section>
       ))}
     </div>
@@ -43,7 +46,7 @@ export function OrderTotals({ order }: { order: Order }) {
     <dl className="mt-6 space-y-2 border-t border-champagne/60 pt-5 tabular-nums">
       <div className="flex justify-between text-soft"><dt>Subtotal</dt><dd>{money(order.subtotal)}</dd></div>
       <div className="flex justify-between text-soft"><dt>Delivery{order.shipments.length > 1 && `, ${order.shipments.length} shipments`}</dt><dd>{order.deliveryTotal ? money(order.deliveryTotal) : 'Free'}</dd></div>
-      {order.discountTotal > 0 && <div className="flex justify-between text-soft"><dt>Discount</dt><dd>−{money(order.discountTotal)}</dd></div>}
+      {order.discountTotal > 0 && <div className="flex justify-between text-soft"><dt>{order.couponCode ? `Code ${order.couponCode}` : 'Discount'}</dt><dd>−{money(order.discountTotal)}</dd></div>}
       <div className="flex items-baseline justify-between pt-2"><dt className="font-medium">Total <span className="font-normal text-soft">{order.currency}</span></dt><dd className="display text-2xl">{money(order.total)}</dd></div>
     </dl>
   );

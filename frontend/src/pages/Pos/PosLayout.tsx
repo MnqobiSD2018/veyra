@@ -15,6 +15,7 @@ const links = [
   { to: '/seller/pos/stock', label: 'Stock', need: CAN.stock },
   { to: '/seller/orders', label: 'Orders', need: CAN.orders },
   { to: '/seller/products', label: 'Photos', need: CAN.products },
+  { to: '/seller/deals', label: '$2 Edit', need: CAN.deals },
   { to: '/seller/payouts', label: 'Payouts', need: CAN.finance },
   { to: '/seller/pos/staff', label: 'Staff', need: CAN.staff },
 ];

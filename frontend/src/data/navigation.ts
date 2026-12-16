@@ -3,7 +3,7 @@ export interface MegaMenuContent {
   columns: { heading: string; links: MenuLink[] }[];
   features: { image: string; focus?: string; title: string; to: string }[];
 }
-export interface NavItem extends MenuLink { mega?: MegaMenuContent; accent?: boolean }
+export interface NavItem extends MenuLink { mega?: MegaMenuContent; accent?: boolean; edit?: boolean }
 
 const t = (base: string, ...types: string[]): MenuLink[] =>
   types.map((x) => ({ label: x, to: `/${base}?type=${encodeURIComponent(x)}` }));
@@ -55,13 +55,14 @@ export const navItems: NavItem[] = [
       ],
     },
   },
+  { label: 'The $2 Edit', to: '/the-2-edit', edit: true },
   { label: 'Sale', to: '/sale', accent: true },
 ];
 
 export const announcements = ['Discover the latest arrivals.', 'Your next favourite look starts here.', 'Explore the VEYRA collection.'];
 
 export const footerColumns: { heading: string; links: MenuLink[] }[] = [
-  { heading: 'Shop', links: [{ label: 'New Arrivals', to: '/new' }, { label: 'Women', to: '/women' }, { label: 'Men', to: '/men' }, { label: 'Watches', to: '/watches' }, { label: 'Jewellery', to: '/jewellery' }, { label: 'Sale', to: '/sale' }] },
+  { heading: 'Shop', links: [{ label: 'New Arrivals', to: '/new' }, { label: 'Women', to: '/women' }, { label: 'Men', to: '/men' }, { label: 'Watches', to: '/watches' }, { label: 'Jewellery', to: '/jewellery' }, { label: 'The $2 Edit', to: '/the-2-edit' }, { label: 'Sale', to: '/sale' }] },
   { heading: 'Help', links: [{ label: 'Customer Support', to: '/info/support' }, { label: 'Track an order', to: '/track' }, { label: 'FAQs', to: '/info/faqs' }, { label: 'Shipping Information', to: '/info/shipping' }, { label: 'Returns and Refunds', to: '/info/returns' }] },
   { heading: 'Company', links: [{ label: 'About VEYRA', to: '/info/about' }, { label: 'Sell on VEYRA', to: '/sell' }, { label: 'Contact', to: '/info/contact' }, { label: 'Privacy Policy', to: '/info/privacy' }, { label: 'Terms and Conditions', to: '/info/terms' }] },
 ];

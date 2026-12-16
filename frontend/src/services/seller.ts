@@ -97,3 +97,32 @@ export const photosApi = {
   remove: (product: number, photo: number) => api.post<ProductPhotos>(`seller/products/${product}/photos/${photo}/remove/`),
   reorder: (product: number, colour: number, order: number[]) => api.post<ProductPhotos>(`seller/products/${product}/reorder/`, { colour, order }),
 };
+
+// ---------------------------------------------------------------- the $2 Edit
+
+export interface DealTerms {
+  dealPrice: number; regularPrice: number; supplierPrice: number; usualMarkup: number; discount: number;
+  funding: 'veyra' | 'seller' | 'shared'; sellerSharePercent: number; sellerContribution: number; veyraContribution: number;
+  sellerUnitPayable: number; veyraUnitKeeps: number;
+}
+export interface DealProduct { id: number; name: string; slug: string; styleCode: string; photoId: string }
+export interface Deal {
+  id: number; product: DealProduct; status: 'submitted' | 'approved' | 'rejected' | 'withdrawn' | 'removed' | 'ended'; statusLabel: string;
+  state: string; price: number; unitsOffered: number; unitsClaimed: number; unitsLeft: number; perOrderLimit: number;
+  startsAt: string; endsAt: string | null; funding: DealTerms['funding']; fundingLabel: string; sellerSharePercent: number;
+  regularPrice: number; supplierPrice: number; sellerUnitPayable: number; decisionNote: string; submittedAt: string;
+  reviewedAt: string | null; endedAt: string | null;
+  sales: { unitsSold: number; orders: number; revenue: number; sellerEarned: number; sellerFunded: number };
+}
+export interface DealOptions {
+  products: { product: DealProduct; stock: number; terms: DealTerms | null; reason: string }[];
+  perOrderLimit: number; maxDays: number; funding: DealTerms['funding']; fundingLabel: string;
+}
+
+export const dealsApi = {
+  list: () => api.get<Deal[]>('seller/deals/'),
+  options: () => api.get<DealOptions>('seller/deals/options/'),
+  submit: (body: { product: number; units: number; startsAt: string | null; endsAt: string | null; price: string; agree: boolean }) =>
+    api.post<Deal>('seller/deals/', body),
+  withdraw: (id: number) => api.post<Deal>(`seller/deals/${id}/withdraw/`),
+};

@@ -21,6 +21,9 @@ import { Photo } from '@/components/common/Photo';
 import { SectionHead } from '@/components/common/SectionHead';
 import { ColourSwatches } from '@/components/product/ColourSwatches';
 import { Price } from '@/components/product/Price';
+import { RatingLink, Reviews, useReviews } from '@/components/product/Reviews';
+import { endsIn } from '@/services/promotions';
+import { money } from '@/utils/format';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductGrid } from '@/components/product/ProductGrid';
 import { SizeGuide } from '@/components/product/SizeGuide';
@@ -84,6 +87,10 @@ function ProductView({ product: p }: { product: ProductDetail }) {
   const soldOut = p.stock === 0;
   const off = discount(p.price, p.originalPrice);
   const parent = homeFor(p);
+  const reviews = useReviews(p.slug);
+  const deal = p.offer?.kind === 'deal' ? p.offer : null;
+  // A $2 piece is limited per order; the server enforces it too.
+  const most = Math.max(1, Math.min(size ? left(size) : p.stock, 10, deal?.perOrderLimit ?? 10, deal?.unitsLeft ?? 10));
 
   useEffect(() => {
     const el = mainButton.current;
@@ -102,7 +109,7 @@ function ProductView({ product: p }: { product: ProductDetail }) {
     // Fly from the gallery when it is on screen, otherwise from the sticky bar's thumbnail.
     const g = gallery.current?.getBoundingClientRect();
     const from = g && g.bottom > 180 ? gallery.current : stickyThumb.current;
-    return addToBag({ product: p, colour: colour.name, size, quantity, from });
+    return addToBag({ product: p, colour: colour.name, size, quantity: Math.min(quantity, most), from });
   };
 
   return (
@@ -122,8 +129,18 @@ function ProductView({ product: p }: { product: ProductDetail }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Price product={p} className="text-xl" />
-            {off > 0 && <span className="bg-sale px-2 py-1 text-xs leading-none font-medium text-paper">{off}% off</span>}
+            {deal
+              ? <Link to="/the-2-edit" className="bg-ink px-2 py-1 text-xs leading-none font-medium tracking-wide text-champagne">The $2 Edit</Link>
+              : off > 0 && <span className="bg-sale px-2 py-1 text-xs leading-none font-medium text-paper">{p.offer?.kind === 'flash' ? 'Flash sale · ' : ''}{off}% off</span>}
           </div>
+          {p.offer && (
+            <p className="mt-2 text-sm text-soft">
+              {deal
+                ? <>Exactly {money(p.price)} while it lasts{deal.perOrderLimit ? `, up to ${deal.perOrderLimit} per order` : ''}.{deal.unitsLeft !== null && deal.unitsLeft <= 5 && ` Only ${deal.unitsLeft} left at ${money(p.price)}.`} {endsIn(p.offer.endsAt)}.</>
+                : <>{p.offer.label} price. {endsIn(p.offer.endsAt)}.</>}
+            </p>
+          )}
+          <div className="mt-2"><RatingLink summary={reviews.data?.summary ?? null} /></div>
           <p className="mt-5 max-w-prose text-soft">{p.description}</p>
 
           <div className="mt-7">
@@ -143,7 +160,7 @@ function ProductView({ product: p }: { product: ProductDetail }) {
           )}
 
           <div className="mt-6 flex gap-3">
-            {!soldOut && <QuantitySelector value={quantity} max={Math.max(1, Math.min(size ? left(size) : p.stock, 10))} onChange={setQuantity} label={p.name} />}
+            {!soldOut && <QuantitySelector value={Math.min(quantity, most)} max={most} onChange={setQuantity} label={p.name} />}
             <div ref={mainButton} className="flex-1"><AddToBagButton label={soldOut ? 'Sold out' : 'Add to bag'} disabled={soldOut} onAdd={add} className="min-h-[3.125rem]" /></div>
           </div>
           <p className={cn('mt-3.5 flex items-center gap-2.5 text-sm', p.stockStatus === 'low-stock' ? 'text-sale' : 'text-soft')}>
@@ -163,6 +180,8 @@ function ProductView({ product: p }: { product: ProductDetail }) {
           </div>
         </div>
       </div>
+
+      <Reviews slug={p.slug} data={reviews.data} />
 
       {recs.data ? <>
         {recs.data.completeTheLook.length > 0 && <Rail title="Complete the look" products={recs.data.completeTheLook} />}

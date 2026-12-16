@@ -12,7 +12,7 @@ import { EASE } from '@/utils/motion';
 import { shotKey } from '@/utils/image';
 import { cn } from '@/utils/cn';
 import { ColourSwatches } from './ColourSwatches';
-import { Price } from './Price';
+import { DealStock, Price } from './Price';
 
 interface Props { product: Product; sizes?: string; priority?: boolean }
 
@@ -52,7 +52,9 @@ export function ProductCard({ product: p, sizes = '(min-width:1280px) 23vw, (min
         </Link>
 
         <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 text-xs font-medium sm:top-3 sm:left-3">
-          {off > 0 && <span className="bg-sale px-2 py-1 leading-none text-paper">{off}% off</span>}
+          {p.offer?.kind === 'deal'
+            ? <span className="bg-ink px-2 py-1 leading-none tracking-wide text-champagne">The $2 Edit</span>
+            : off > 0 && <span className="bg-sale px-2 py-1 leading-none text-paper">{p.offer?.kind === 'flash' ? 'Flash · ' : ''}{off}% off</span>}
           {soldOut ? <span className="bg-paper px-2 py-1 leading-none">Sold out</span> : p.isNew && <span className="bg-paper px-2 py-1 leading-none">New</span>}
         </div>
         <WishlistButton product={p} onPhoto size={17} className="absolute top-0 right-0 sm:top-1 sm:right-1" />
@@ -94,6 +96,7 @@ export function ProductCard({ product: p, sizes = '(min-width:1280px) 23vw, (min
         <p className="truncate text-[13px] text-soft">{p.brand}</p>
         <h3 className="leading-snug font-medium"><Link to={href} className="transition-opacity hover:opacity-65">{p.name}</Link></h3>
         <Price product={p} className="mt-0.5" />
+        <DealStock product={p} />
         <div className="mt-1.5"><ColourSwatches colours={p.colours} selected={colourName} onSelect={setColourName} /></div>
       </div>
     </article>

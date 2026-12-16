@@ -49,6 +49,7 @@ class Capability:
     CUSTOMERS_RESTRICT = "customers.restrict"
     PROMOTIONS_MANAGE = "promotions.manage"
     DEALS_MANAGE = "deals.manage"
+    REVIEWS_MODERATE = "reviews.moderate"
     CONTENT_MANAGE = "content.manage"
     SUPPORT_HANDLE = "support.handle"
     REPORTS_VIEW = "reports.view"
@@ -69,11 +70,11 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
     StaffRole.ADMIN_STAFF: frozenset({
         C.DASHBOARD_VIEW, C.SELLERS_MANAGE, C.PRODUCTS_MODERATE, C.IMAGES_MODERATE, C.CATEGORIES_MANAGE, C.PRICING_MANAGE,
         C.INVENTORY_VIEW, C.INVENTORY_MANAGE, C.ORDERS_VIEW, C.ORDERS_MANAGE, C.DELIVERY_MANAGE, C.CUSTOMERS_VIEW, C.CUSTOMERS_RESTRICT,
-        C.SUPPORT_HANDLE, C.REPORTS_VIEW, C.CONTENT_MANAGE, C.POS_OVERVIEW,
+        C.SUPPORT_HANDLE, C.REPORTS_VIEW, C.CONTENT_MANAGE, C.POS_OVERVIEW, C.REVIEWS_MODERATE,
     }),
     # Spec, Part 12: moderators approve listings and photos but never see money.
     StaffRole.PRODUCT_MODERATOR: frozenset({
-        C.DASHBOARD_VIEW, C.PRODUCTS_MODERATE, C.IMAGES_MODERATE, C.INVENTORY_VIEW,
+        C.DASHBOARD_VIEW, C.PRODUCTS_MODERATE, C.IMAGES_MODERATE, C.INVENTORY_VIEW, C.REVIEWS_MODERATE,
     }),
     # Finance: transactions, payouts, pricing and reports; no security settings.
     StaffRole.FINANCE_ADMIN: frozenset({
@@ -85,7 +86,7 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
     }),
     # Support: tickets and the customer/order context needed to answer them; no finance.
     StaffRole.SUPPORT_AGENT: frozenset({
-        C.DASHBOARD_VIEW, C.SUPPORT_HANDLE, C.CUSTOMERS_VIEW, C.ORDERS_VIEW,
+        C.DASHBOARD_VIEW, C.SUPPORT_HANDLE, C.CUSTOMERS_VIEW, C.ORDERS_VIEW, C.REVIEWS_MODERATE,
     }),
     # Marketing: campaigns, the $2 Edit and site content; cannot approve payouts.
     StaffRole.MARKETING_MANAGER: frozenset({
