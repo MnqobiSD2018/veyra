@@ -37,6 +37,9 @@ const SaleDetail = lazy(() => import('@/pages/Pos/SaleDetail'));
 const TodayPage = lazy(() => import('@/pages/Pos/TodayPage'));
 const StockPage = lazy(() => import('@/pages/Pos/StockPage'));
 const StaffPage = lazy(() => import('@/pages/Pos/StaffPage'));
+const SellerOrdersPage = lazy(() => import('@/pages/Seller/OrdersPage'));
+const SellerOrderPage = lazy(() => import('@/pages/Seller/OrderPage'));
+const PayoutsPage = lazy(() => import('@/pages/Seller/PayoutsPage'));
 
 /** The bag flight and the confirmation link into the app, so these providers sit inside the router. */
 const Shell = () => <UIProvider><FlightProvider><Layout /></FlightProvider></UIProvider>;
@@ -44,16 +47,19 @@ const Shell = () => <UIProvider><FlightProvider><Layout /></FlightProvider></UIP
 export const router = createBrowserRouter([
   {
     // The seller's till: its own frame, outside the storefront's header and footer.
-    path: '/seller/pos',
+    path: '/seller',
     element: <Suspense fallback={null}><PosLayout /></Suspense>,
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <SellPage /> },
-      { path: 'sales', element: <SalesPage /> },
-      { path: 'sales/:number', element: <SaleDetail /> },
-      { path: 'today', element: <TodayPage /> },
-      { path: 'stock', element: <StockPage /> },
-      { path: 'staff', element: <StaffPage /> },
+      { path: 'pos', element: <SellPage /> },
+      { path: 'pos/sales', element: <SalesPage /> },
+      { path: 'pos/sales/:number', element: <SaleDetail /> },
+      { path: 'pos/today', element: <TodayPage /> },
+      { path: 'pos/stock', element: <StockPage /> },
+      { path: 'pos/staff', element: <StaffPage /> },
+      { path: 'orders', element: <SellerOrdersPage /> },
+      { path: 'orders/:number', element: <SellerOrderPage /> },
+      { path: 'payouts', element: <PayoutsPage /> },
     ],
   },
   {

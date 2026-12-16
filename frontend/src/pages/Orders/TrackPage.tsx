@@ -8,7 +8,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useTitle } from '@/hooks/useTitle';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
-import { ClosedNote, OrderItems, OrderTotals, PaymentDue } from '@/components/common/OrderSummary';
+import { ClosedNote, OrderItems, OrderTotals, PaymentDue, RefundNote } from '@/components/common/OrderSummary';
+import { ShipmentProblems } from '@/components/common/ShipmentProblems';
 import { OrderTimeline } from '@/components/common/OrderTimeline';
 import { EASE } from '@/utils/motion';
 import { formatDate } from '@/utils/format';
@@ -67,6 +68,7 @@ export default function TrackPage() {
         {order && (
           <motion.div key={order.number} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: EASE }} className="mt-12 space-y-10 lg:mt-16">
             <ClosedNote order={order} />
+            <RefundNote order={order} />
             <PaymentDue order={order} />
             {!isClosed(order) && (
               <div className="border border-line p-5 sm:p-9 lg:p-12">
@@ -78,6 +80,7 @@ export default function TrackPage() {
               </div>
             )}
             <div className="grid gap-10 lg:grid-cols-2 lg:gap-20"><div><h2 className="display mb-6 text-2xl">In this order</h2><OrderItems order={order} /></div><OrderTotals order={order} /></div>
+            <ShipmentProblems order={order} onChange={setOrder} />
           </motion.div>
         )}
       </AnimatePresence>

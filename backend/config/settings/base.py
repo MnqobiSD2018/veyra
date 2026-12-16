@@ -45,6 +45,7 @@ LOCAL_APPS = [
     "apps.ledger",
     "apps.stores",
     "apps.pos",
+    "apps.settlements",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -100,6 +101,11 @@ CSRF_COOKIE_DOMAIN = env("CSRF_COOKIE_DOMAIN", default=None)
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5183").rstrip("/")
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VEYRA <no-reply@veyra.local>")
+# Where problems reported on shipments are emailed (empty: only logged).
+OPERATIONS_EMAIL = env("OPERATIONS_EMAIL", default="")
+# Fernet key that encrypts sellers' payout account numbers. Required in production; generate with
+# python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+PAYOUT_DETAILS_KEY = env("PAYOUT_DETAILS_KEY", default="")
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # reset and verification links expire after 3 hours
 
 # Catalogue: a product with this many pieces or fewer left is shown as "Low stock".
@@ -205,6 +211,14 @@ SPECTACULAR_SETTINGS = {
         "PriceRequestStatusEnum": "apps.pricing.models.PriceRequest.Status",
         "SaleStatusEnum": "apps.pos.models.Sale.Status",
         "StockOnReversalEnum": "apps.pos.models.Sale.StockOnReversal",
+        "SettlementStatusEnum": "apps.settlements.models.SettlementStatus",
+        "SettlementKindEnum": "apps.settlements.models.Settlement.Kind",
+        "PayoutStatusEnum": "apps.settlements.models.Payout.Status",
+        "PayoutAccountStatusEnum": "apps.settlements.models.PayoutAccount.Status",
+        "RefundStatusEnum": "apps.payments.models.Refund.Status",
+        "IssueKindEnum": "apps.orders.models.ShipmentIssue.Kind",
+        "IssueRaisedByEnum": "apps.orders.models.ShipmentIssue.By",
+        "OrderEventKindEnum": "apps.orders.models.OrderEvent.Kind",
     },
 }
 

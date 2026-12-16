@@ -27,9 +27,11 @@ from apps.ledger.models import Account, LedgerTransaction
 from apps.payments import providers
 from apps.pricing import services as pricing
 from apps.shipping import services as shipping
+from apps.settlements import services as settlements
 from apps.shipping.models import DeliveryMethod
 
-from .models import Order, OrderEvent, OrderLine, OrderStatus, SellerOrder
+from . import emails
+from .models import Order, OrderEvent, OrderLine, OrderStatus, SellerOrder, ShipmentIssue
 
 log = logging.getLogger("veyra.orders")
 
@@ -217,6 +219,8 @@ def place_order(request, contact: Contact, method_code: str, payment_code: str, 
             payable += price.seller_payable
             markup += price.markup_total
         SellerOrder.objects.filter(pk=sub.pk).update(seller_payable=payable, markup_total=markup)
+        sub.seller_payable = payable
+        settlements.create_for(sub)
 
     OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.PLACED, by=user)
     from apps.payments import services as payments  # payments depends on orders, so import here
@@ -281,6 +285,8 @@ def payment_verified(payment, user=None) -> Order:
         ledger.post(LedgerTransaction.Kind.PAYMENT_RECEIVED, f"Late payment for {order.number}; owed back to the customer",
                     [ledger.Line(Account.CASH, debit=order.total), ledger.Line(Account.REFUND_LIABILITY, credit=order.total)],
                     order=order, payment=payment, user=user)
+        for sub in order.suborders.all():
+            settlements.refresh(sub)
         return order
 
     for line in lines:
@@ -289,7 +295,7 @@ def payment_verified(payment, user=None) -> Order:
     order.status, order.cancelled_at, order.cancel_reason = OrderStatus.PAID, None, ""
     order.save(update_fields=["status", "paid_at", "cancelled_at", "cancel_reason", "updated_at"])
     subs = list(order.suborders.all())
-    SellerOrder.objects.filter(order=order).update(status=SellerOrder.Status.AWAITING_ACCEPTANCE, cancelled_at=None, updated_at=now)
+    SellerOrder.objects.filter(order=order).update(status=SellerOrder.Status.AWAITING_STOCK, cancelled_at=None, updated_at=now)
     OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.PAYMENT_CONFIRMED, by=user)
 
     entries = [ledger.Line(Account.CASH, debit=order.total)]
@@ -299,6 +305,9 @@ def payment_verified(payment, user=None) -> Order:
                     ledger.Line(Account.DELIVERY_FEES, credit=sub.delivery_fee, suborder_id=sub.pk)]
     ledger.post(LedgerTransaction.Kind.PAYMENT_RECEIVED, f"Payment {payment.reference} for {order.number}", entries,
                 order=order, payment=payment, user=user)
+    for sub in subs:
+        settlements.refresh(sub)
+        emails.new_order_for_seller(sub)
     log.info("order %s paid", order.number)
     return order
 
@@ -324,6 +333,8 @@ def cancel(order: Order, user=None, reason: str = "Cancelled by the customer") -
     order.suborders.update(status=SellerOrder.Status.CANCELLED, cancelled_at=now, updated_at=now)
     order.payments.filter(status="pending").update(status="cancelled", updated_at=now)
     OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.CANCELLED, message=reason[:300], by=user)
+    for sub in order.suborders.all():
+        settlements.refresh(sub)
     return order
 
 
@@ -341,39 +352,278 @@ def expire_overdue(now=None) -> int:
             order.save(update_fields=["status", "cancelled_at", "cancel_reason", "updated_at"])
             order.suborders.update(status=SellerOrder.Status.CANCELLED, cancelled_at=now, updated_at=now)
             OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.EXPIRED)
+            for sub in order.suborders.all():
+                settlements.refresh(sub)
             done += 1
     return done
 
 
-# ------------------------------------------------------------------ fulfilment (staff now; sellers in Step 9)
+# ------------------------------------------------------------------ fulfilment, by the seller (or VEYRA staff)
 
-NEXT = {
-    "accept": (SellerOrder.Status.AWAITING_ACCEPTANCE, SellerOrder.Status.PROCESSING, OrderEvent.Kind.ACCEPTED, "accepted_at"),
-    "dispatch": (SellerOrder.Status.PROCESSING, SellerOrder.Status.DISPATCHED, OrderEvent.Kind.DISPATCHED, "dispatched_at"),
-    "deliver": (SellerOrder.Status.DISPATCHED, SellerOrder.Status.DELIVERED, OrderEvent.Kind.DELIVERED, "delivered_at"),
+St = SellerOrder.Status
+DISPATCH_WORKING_DAYS = 2  # a paid shipment should leave within this many working days
+
+
+@dataclass(frozen=True)
+class Step:
+    sources: frozenset
+    target: str
+    event: str
+    stamp: str
+
+
+STEPS = {
+    "confirm_stock": Step(frozenset({St.AWAITING_STOCK}), St.AWAITING_ACCEPTANCE, OrderEvent.Kind.STOCK_CONFIRMED, "stock_confirmed_at"),
+    # Accepting also confirms the stock, so a seller can do both in one go.
+    "accept": Step(frozenset({St.AWAITING_STOCK, St.AWAITING_ACCEPTANCE}), St.PROCESSING, OrderEvent.Kind.ACCEPTED, "accepted_at"),
+    "ready": Step(frozenset({St.PROCESSING}), St.READY, OrderEvent.Kind.READY, "ready_at"),
+    "dispatch": Step(frozenset({St.PROCESSING, St.READY, St.DELIVERY_FAILED}), St.DISPATCHED, OrderEvent.Kind.DISPATCHED, "dispatched_at"),
+    "deliver": Step(frozenset({St.DISPATCHED}), St.DELIVERED, OrderEvent.Kind.DELIVERED, "delivered_at"),
+    "delivery_failed": Step(frozenset({St.DISPATCHED}), St.DELIVERY_FAILED, OrderEvent.Kind.DELIVERY_FAILED, ""),
+    "return": Step(frozenset({St.DELIVERY_FAILED}), St.RETURNED, OrderEvent.Kind.RETURNED, ""),
 }
+# Seller-only steps stay off the customer's timeline; the rest are shown.
+INTERNAL_EVENTS = {OrderEvent.Kind.STOCK_CONFIRMED}
+
+
+def allowed_steps(sub: SellerOrder) -> list[str]:
+    """What can be done to this shipment now (shown as buttons)."""
+    if sub.order.status != OrderStatus.PAID or sub.refunded_at:
+        return []
+    out = [name for name, step in STEPS.items() if sub.status in step.sources]
+    if sub.order.is_collection:
+        out = [n for n in out if n not in {"dispatch", "delivery_failed", "return"}]
+        if sub.status == St.READY:
+            out.append("deliver")  # collected from the seller
+    return out
 
 
 @transaction.atomic
-def advance(sub: SellerOrder, action: str, user, courier: str = "", tracking: str = "") -> SellerOrder:
-    if action not in NEXT:
+def advance(sub: SellerOrder, action: str, user, courier: str = "", tracking: str = "", *, received_by: str = "", note: str = "",
+            by_seller: bool = False) -> SellerOrder:
+    if action not in STEPS:
         raise OrderRuleBroken("Unknown step.")
-    sub = SellerOrder.objects.select_for_update().select_related("order").get(pk=sub.pk)
-    source, target, kind, stamp = NEXT[action]
+    sub = SellerOrder.objects.select_for_update(of=("self",)).select_related("order").get(pk=sub.pk)
+    step = STEPS[action]
     if sub.order.status != OrderStatus.PAID:
         raise OrderRuleBroken("This order hasn’t been paid, so it can’t be fulfilled.")
-    if sub.status != source:
-        raise OrderRuleBroken(f"This shipment is {sub.get_status_display().lower()}, so it can’t be {kind.label.lower()} now.")
-    if action == "dispatch" and not sub.order.is_collection and not tracking.strip():
+    if sub.refunded_at:
+        raise OrderRuleBroken("This shipment has been refunded.")
+    if action not in allowed_steps(sub):
+        raise OrderRuleBroken(f"This shipment is {sub.get_status_display().lower()}, so that can’t be done now.")
+    if action == "dispatch" and not tracking.strip():
         raise OrderRuleBroken("Enter the courier’s tracking reference.")
-    sub.status = target
-    setattr(sub, stamp, timezone.now())
+    if action == "deliver" and by_seller and not received_by.strip():
+        # Proof of delivery: a seller can't simply say it arrived.
+        raise OrderRuleBroken("Enter the name of the person who received the parcel."
+                              if not sub.order.is_collection else "Enter the name of the person who collected it.")
+    if action in {"delivery_failed", "return"} and not note.strip():
+        raise OrderRuleBroken("Say what happened.")
+
+    now = timezone.now()
+    sub.status = step.target
+    if step.stamp:
+        setattr(sub, step.stamp, now)
+    if action == "accept" and not sub.stock_confirmed_at:
+        sub.stock_confirmed_at = now
     if action == "dispatch":
         sub.courier, sub.tracking_reference = courier.strip()[:80], tracking.strip()[:80]
+    if action == "deliver":
+        sub.received_by = received_by.strip()[:120]
+    if note.strip():
+        sub.delivery_note = note.strip()[:300]
     sub.save()
-    message = f"{sub.courier} {sub.tracking_reference}".strip() if action == "dispatch" else ""
-    OrderEvent.objects.create(order=sub.order, suborder=sub, kind=kind, message=message, by=user)
+
+    message = {"dispatch": f"{sub.courier} {sub.tracking_reference}".strip(),
+               "deliver": f"Received by {sub.received_by}" if sub.received_by else "",
+               "ready": "Ready for collection" if sub.order.is_collection else "",
+               "delivery_failed": note.strip(), "return": note.strip()}.get(action, "")
+    OrderEvent.objects.create(order=sub.order, suborder=sub, kind=step.event, message=message[:300], by=user,
+                              internal=step.event in INTERNAL_EVENTS)
+    settlements.refresh(sub)
+    if action in {"dispatch", "deliver", "delivery_failed"} or (action == "ready" and sub.order.is_collection):
+        emails.shipment_update(sub, action)
     return sub
+
+
+def dispatch_by(sub: SellerOrder):
+    """When a paid shipment should leave, counted in working days (Sundays off)."""
+    if not sub.order.paid_at:
+        return None
+    d, days = timezone.localtime(sub.order.paid_at), DISPATCH_WORKING_DAYS
+    while days:
+        d += timedelta(days=1)
+        if d.weekday() != 6:
+            days -= 1
+    return d.date()
+
+
+# ------------------------------------------------------------------ problems
+
+CUSTOMER_KINDS = {ShipmentIssue.Kind.MISSING, ShipmentIssue.Kind.DELAYED, ShipmentIssue.Kind.DAMAGED, ShipmentIssue.Kind.OTHER}
+SELLER_KINDS = {ShipmentIssue.Kind.CANNOT_FULFIL, ShipmentIssue.Kind.OTHER}
+
+
+@transaction.atomic
+def report_issue(sub: SellerOrder, user, kind: str, message: str, raised_by: str) -> ShipmentIssue:
+    """A seller who can't fulfil, or a customer whose parcel is missing, late or wrong. VEYRA is told at once and the
+    seller's settlement for the shipment waits until the problem is resolved."""
+    sub = SellerOrder.objects.select_for_update(of=("self",)).select_related("order").get(pk=sub.pk)
+    allowed = SELLER_KINDS if raised_by == ShipmentIssue.By.SELLER else CUSTOMER_KINDS if raised_by == ShipmentIssue.By.CUSTOMER else set(ShipmentIssue.Kind.values)
+    if kind not in allowed:
+        raise ValidationError({"kind": ["Choose what the problem is."]})
+    if not message.strip():
+        raise ValidationError({"message": ["Tell us what happened."]})
+    if sub.order.status != OrderStatus.PAID or sub.refunded_at or sub.status in {St.CANCELLED, St.RETURNED}:
+        raise OrderRuleBroken("Problems can be reported on paid shipments that are still open. Contact us for anything else.")
+    if sub.issues.filter(resolved_at__isnull=True, raised_by=raised_by).exists():
+        raise OrderRuleBroken("A problem with this shipment is already open. We’ll be in touch.")
+    issue = ShipmentIssue.objects.create(suborder=sub, kind=kind, raised_by=raised_by, message=message.strip()[:500], user=user)
+    OrderEvent.objects.create(order=sub.order, suborder=sub, kind=OrderEvent.Kind.ISSUE, by=user,
+                              message=f"{issue.get_kind_display()}: {issue.message}"[:300],
+                              internal=raised_by != ShipmentIssue.By.CUSTOMER)
+    settlements.refresh(sub)
+    emails.issue_for_operations(issue)
+    return issue
+
+
+@transaction.atomic
+def resolve_issue(issue: ShipmentIssue, user, resolution: str) -> ShipmentIssue:
+    issue = ShipmentIssue.objects.select_for_update().select_related("suborder__order").get(pk=issue.pk)
+    if issue.resolved_at:
+        raise OrderRuleBroken("This problem is already resolved.")
+    if not resolution.strip():
+        raise ValidationError({"resolution": ["Say how it was resolved."]})
+    issue.resolved_at, issue.resolved_by, issue.resolution = timezone.now(), user, resolution.strip()[:500]
+    issue.save(update_fields=["resolved_at", "resolved_by", "resolution", "updated_at"])
+    OrderEvent.objects.create(order=issue.suborder.order, suborder=issue.suborder, kind=OrderEvent.Kind.ISSUE_RESOLVED, by=user,
+                              message=issue.resolution[:300], internal=issue.raised_by != ShipmentIssue.By.CUSTOMER)
+    settlements.refresh(issue.suborder)
+    return issue
+
+
+# ------------------------------------------------------------------ refunds (spec Scenario I)
+
+RETURN_CHOICES = {"sellable", "damaged", "awaiting_inspection", "unsuitable", "not_returned"}
+
+
+def _refund_number() -> str:
+    from apps.payments.models import Refund
+
+    for _ in range(20):
+        number = f"RF-{random.SystemRandom().randint(100000, 999999)}"
+        if not Refund.objects.filter(number=number).exists():
+            return number
+    raise RuntimeError("No free refund number.")
+
+
+@transaction.atomic
+def refund_shipment(sub: SellerOrder, user, reason: str, returns: dict[int, str]):
+    """
+    Refund one seller's shipment in full. Records what is now owed to the customer (paid later, with its reference),
+    takes back the seller's amount and VEYRA's markup and delivery fee, and puts returned pieces back into stock only
+    if they are sellable. `returns` maps each order line to the condition it came back in, or "not_returned".
+    """
+    from apps.payments.models import Refund
+
+    sub = SellerOrder.objects.select_for_update(of=("self",)).select_related("order", "seller").get(pk=sub.pk)
+    order = sub.order
+    if order.status != OrderStatus.PAID:
+        raise OrderRuleBroken("Only a paid order can be refunded here.")
+    if sub.refunded_at or Refund.objects.filter(suborder=sub).exists():
+        raise OrderRuleBroken("This shipment has already been refunded.")
+    if not reason.strip():
+        raise ValidationError({"reason": ["Say why it is being refunded."]})
+    lines = list(sub.lines.select_related("variant__product", "reservation__record"))
+    if {l.pk for l in lines} != set(returns) or any(v not in RETURN_CHOICES for v in returns.values()):
+        raise ValidationError({"returns": ["Say for every piece whether it came back, and in what condition."]})
+
+    amount = sub.subtotal + sub.delivery_fee
+    if sub.seller_payable + sub.markup_total != sub.subtotal:
+        raise OrderRuleBroken("This shipment’s amounts don’t add up. Contact finance.")
+    now = timezone.now()
+    for line in lines:
+        condition = returns[line.pk]
+        if condition == "not_returned" or line.variant is None:
+            continue
+        record = line.reservation.record if line.reservation else inventory.record_for(line.variant)
+        inventory.record_return(record, line.quantity, condition, "online", user, reference=sub.number, note=reason.strip()[:120])
+
+    refund = Refund.objects.create(order=order, suborder=sub, number=_refund_number(), amount=amount, reason=reason.strip()[:300],
+                                   approved_by=user)
+    ledger.post(LedgerTransaction.Kind.REFUND, f"Refund {refund.number} for {sub.number}: {reason.strip()}"[:300], [
+        ledger.Line(Account.SELLER_PAYABLE, debit=sub.seller_payable, seller_id=sub.seller_id, suborder_id=sub.pk),
+        ledger.Line(Account.MARKUP_REVENUE, debit=sub.markup_total, suborder_id=sub.pk),
+        ledger.Line(Account.DELIVERY_FEES, debit=sub.delivery_fee, suborder_id=sub.pk),
+        ledger.Line(Account.REFUND_LIABILITY, credit=amount, suborder_id=sub.pk),
+    ], order=order, user=user)
+
+    sub.refunded_at = now
+    if sub.status not in {St.DELIVERED, St.DISPATCHED, St.DELIVERY_FAILED, St.RETURNED}:
+        sub.status, sub.cancelled_at = St.CANCELLED, now
+    elif sub.status != St.RETURNED:
+        sub.status = St.RETURNED
+    sub.save()
+    for issue in sub.issues.filter(resolved_at__isnull=True):
+        issue.resolved_at, issue.resolved_by, issue.resolution = now, user, f"Refunded ({refund.number})"
+        issue.save(update_fields=["resolved_at", "resolved_by", "resolution", "updated_at"])
+    OrderEvent.objects.create(order=order, suborder=sub, kind=OrderEvent.Kind.REFUNDED, by=user,
+                              message=f"{amount} {order.currency} to be refunded")
+    if not order.suborders.exclude(pk=sub.pk).filter(refunded_at__isnull=True).exclude(status=St.CANCELLED).exists():
+        order.status = OrderStatus.REFUNDED
+        order.save(update_fields=["status", "updated_at"])
+    settlements.on_refund(sub, user)
+    emails.refund_update(refund)
+    return refund
+
+
+@transaction.atomic
+def refund_late_payment(order: Order, user, reason: str):
+    """Paid after the stock was gone: the whole payment is owed back (the ledger recorded that when it arrived)."""
+    from apps.payments.models import Refund
+
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status != OrderStatus.NEEDS_ATTENTION:
+        raise OrderRuleBroken("Only a payment that couldn’t be matched to stock is refunded this way.")
+    if order.refunds.exists():
+        raise OrderRuleBroken("A refund for this payment already exists.")
+    refund = Refund.objects.create(order=order, number=_refund_number(), amount=order.total, reason=(reason.strip() or
+                                   "Paid after the order expired and the stock was sold")[:300], approved_by=user)
+    OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.REFUNDED, by=user, message=f"{order.total} {order.currency} to be refunded")
+    emails.refund_update(refund)
+    return refund
+
+
+@transaction.atomic
+def pay_refund(refund, user, *, amount: Decimal, method: str, reference: str, paid_on):
+    """Record the real transfer back to the customer. Only now does the ledger show the money as gone."""
+    from apps.payments.models import Refund
+
+    refund = Refund.objects.select_for_update(of=("self",)).select_related("order", "suborder").get(pk=refund.pk)
+    if refund.status == Refund.Status.PAID:
+        raise OrderRuleBroken("This refund is already recorded as paid.")
+    if amount != refund.amount:
+        raise OrderRuleBroken(f"Record the exact amount returned: {refund.amount}.")
+    if not method.strip():
+        raise ValidationError({"method": ["Say how the money was returned."]})
+    if not reference.strip():
+        raise ValidationError({"reference": ["Enter the transfer reference."]})
+    if paid_on is None or paid_on > timezone.localdate():
+        raise ValidationError({"paid_on": ["Enter the date the money was returned (not a future date)."]})
+    refund.status, refund.amount_paid, refund.method, refund.reference = Refund.Status.PAID, amount, method.strip()[:40], reference.strip()[:80]
+    refund.paid_on, refund.paid_by, refund.paid_at = paid_on, user, timezone.now()
+    refund.save()
+    ledger.post(LedgerTransaction.Kind.REFUND, f"Refund {refund.number} paid, ref {refund.reference}",
+                [ledger.Line(Account.REFUND_LIABILITY, debit=amount, suborder_id=refund.suborder_id), ledger.Line(Account.CASH, credit=amount)],
+                order=refund.order, user=user)
+    OrderEvent.objects.create(order=refund.order, suborder=refund.suborder, kind=OrderEvent.Kind.REFUND_PAID, by=user,
+                              message=f"{amount} {refund.order.currency} returned by {refund.method}")
+    if refund.suborder_id is None and refund.order.status == OrderStatus.NEEDS_ATTENTION:
+        Order.objects.filter(pk=refund.order_id).update(status=OrderStatus.REFUNDED, updated_at=timezone.now())
+        for sub in refund.order.suborders.all():
+            settlements.refresh(sub)
+    emails.refund_update(refund)
+    return refund
 
 
 # ------------------------------------------------------------------ what the customer sees
@@ -381,17 +631,22 @@ def advance(sub: SellerOrder, action: str, user, courier: str = "", tracking: st
 STAGES = ["placed", "confirmed", "processing", "dispatched", "delivered"]
 SUB_STAGE = {
     SellerOrder.Status.AWAITING_PAYMENT: "placed",
+    SellerOrder.Status.AWAITING_STOCK: "confirmed",
     SellerOrder.Status.AWAITING_ACCEPTANCE: "confirmed",
     SellerOrder.Status.PROCESSING: "processing",
+    SellerOrder.Status.READY: "processing",
     SellerOrder.Status.DISPATCHED: "dispatched",
+    SellerOrder.Status.DELIVERY_FAILED: "dispatched",
     SellerOrder.Status.DELIVERED: "delivered",
+    SellerOrder.Status.RETURNED: "placed",
     SellerOrder.Status.CANCELLED: "placed",
 }
+CLOSED = {SellerOrder.Status.CANCELLED, SellerOrder.Status.RETURNED}
 
 
 def stage_of(order: Order) -> str:
     """The overall stage is the least advanced shipment's, so "delivered" means everything arrived."""
-    subs = [s for s in order.suborders.all() if s.status != SellerOrder.Status.CANCELLED]
+    subs = [s for s in order.suborders.all() if s.status not in CLOSED]
     if not subs:
         return "placed"
     return min((SUB_STAGE[s.status] for s in subs), key=STAGES.index)

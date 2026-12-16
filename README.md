@@ -126,6 +126,16 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Not available yet: selling offline, discounts at the till and till shifts.
 - To test as two people at once, open the site at `http://localhost:5183` in one tab and `http://pos.localhost:5183` in another: they keep separate sign-ins.
 
+## Fulfilment, settlements and payouts
+
+- Sellers and their managers handle online orders at `/seller/orders`: confirm the stock, accept, prepare, send with a tracking reference and mark delivered (with who received it). The customer is emailed at each step and sees each seller's shipment separately.
+- Customers can report a problem with a shipment from their order or from the tracking page. Problems go to operations (`OPERATIONS_EMAIL`) and hold the seller's payment until resolved (`/api/v1/manage/issues/`).
+- Each seller shipment has a settlement. Admins choose when a seller's share is released (`/api/v1/manage/settlement-policy/`: after stock is confirmed, accepted, dispatched or delivered). Finance approves, holds or rejects settlements and pays them in payouts (`/api/v1/manage/settlements/`, `/manage/payouts/`).
+- A payout is marked paid only with the exact amount, method, reference and date. Paid payouts can't be changed.
+- Sellers add bank or mobile money details at `/seller/payouts`. Details are encrypted with `PAYOUT_DETAILS_KEY` (required in production; generate one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`), shown only as the last four digits and must be verified by finance (`/api/v1/manage/payout-accounts/`) before money is sent.
+- Refunds are for a whole shipment (`/api/v1/manage/orders/{n}/shipments/{s}/refund/`), then recorded as paid when the money is sent (`/manage/refunds/{id}/pay/`). If the seller had already been paid, the amount is recovered from their next payout.
+- Till takings are separate and never appear in payouts.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.

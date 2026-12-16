@@ -9,3 +9,4 @@ pillow>=13.0,<14
 google-auth>=2.40,<3
 requests>=2.32,<3
 argon2-cffi>=25,<26
+cryptography>=44,<52

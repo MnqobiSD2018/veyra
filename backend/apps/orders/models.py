@@ -20,6 +20,7 @@ class OrderStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelled"
     EXPIRED = "expired", "Payment window expired"
     NEEDS_ATTENTION = "needs_attention", "Paid, needs staff attention"
+    REFUNDED = "refunded", "Refunded"
 
 
 class Order(TimeStampedModel):
@@ -61,10 +62,14 @@ class SellerOrder(TimeStampedModel):
 
     class Status(models.TextChoices):
         AWAITING_PAYMENT = "awaiting_payment", "Awaiting payment"
-        AWAITING_ACCEPTANCE = "awaiting_acceptance", "Paid, awaiting seller"
+        AWAITING_STOCK = "awaiting_stock", "Paid, seller to confirm stock"
+        AWAITING_ACCEPTANCE = "awaiting_acceptance", "Stock confirmed, awaiting acceptance"
         PROCESSING = "processing", "Being prepared"
+        READY = "ready", "Ready for dispatch"
         DISPATCHED = "dispatched", "Dispatched"
         DELIVERED = "delivered", "Delivered"
+        DELIVERY_FAILED = "delivery_failed", "Delivery failed"
+        RETURNED = "returned", "Returned to seller"
         CANCELLED = "cancelled", "Cancelled"
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="suborders")
@@ -82,7 +87,12 @@ class SellerOrder(TimeStampedModel):
     markup_total = money(help_text="VEYRA's markup on these lines.")
     courier = models.CharField(max_length=80, blank=True)
     tracking_reference = models.CharField(max_length=80, blank=True)
+    stock_confirmed_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    ready_at = models.DateTimeField(null=True, blank=True)
+    received_by = models.CharField(max_length=120, blank=True, help_text="Who signed for the parcel, as proof of delivery.")
+    delivery_note = models.CharField(max_length=300, blank=True)
+    refunded_at = models.DateTimeField(null=True, blank=True)
     dispatched_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -139,6 +149,14 @@ class OrderEvent(models.Model):
         CANCELLED = "cancelled", "Cancelled"
         EXPIRED = "expired", "Payment window expired"
         ATTENTION = "attention", "Needs staff attention"
+        STOCK_CONFIRMED = "stock_confirmed", "Stock confirmed"
+        READY = "ready", "Ready for dispatch"
+        DELIVERY_FAILED = "delivery_failed", "Delivery failed"
+        RETURNED = "returned", "Returned to seller"
+        ISSUE = "issue", "Problem reported"
+        ISSUE_RESOLVED = "issue_resolved", "Problem resolved"
+        REFUNDED = "refunded", "Refunded"
+        REFUND_PAID = "refund_paid", "Refund paid"
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
     suborder = models.ForeignKey(SellerOrder, null=True, blank=True, on_delete=models.CASCADE, related_name="events")
@@ -150,3 +168,32 @@ class OrderEvent(models.Model):
 
     class Meta:
         ordering = ["created_at", "id"]
+
+
+class ShipmentIssue(TimeStampedModel):
+    """A problem with one shipment, from the seller (can't fulfil) or the customer (missing, late, damaged).
+    While one is open, the seller's settlement for that shipment is held."""
+
+    class Kind(models.TextChoices):
+        CANNOT_FULFIL = "cannot_fulfil", "Seller can’t fulfil"
+        MISSING = "missing", "Not received"
+        DELAYED = "delayed", "Late"
+        DAMAGED = "damaged", "Arrived damaged or wrong"
+        OTHER = "other", "Other"
+
+    class By(models.TextChoices):
+        SELLER = "seller", "Seller"
+        CUSTOMER = "customer", "Customer"
+        STAFF = "staff", "VEYRA"
+
+    suborder = models.ForeignKey(SellerOrder, on_delete=models.CASCADE, related_name="issues")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    raised_by = models.CharField(max_length=10, choices=By.choices)
+    message = models.CharField(max_length=500)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    resolution = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]

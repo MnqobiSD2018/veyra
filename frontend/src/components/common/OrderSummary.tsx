@@ -75,5 +75,23 @@ export function ClosedNote({ order }: { order: Order }) {
   if (order.status === 'cancelled') return <p role="status" className="border-l-2 border-champagne pl-4 text-soft">This order was cancelled. Nothing was charged.</p>;
   if (order.status === 'expired') return <p role="status" className="border-l-2 border-champagne pl-4 text-soft">This order wasn’t paid in time, so it was cancelled and the pieces went back on sale.</p>;
   if (order.status === 'needs_attention') return <p role="status" className="border-l-2 border-champagne pl-4 text-soft">We received your payment after the order had lapsed. Our team will contact you.</p>;
+  if (order.status === 'refunded' && !order.refunds.length) return <p role="status" className="border-l-2 border-champagne pl-4 text-soft">This order was refunded.</p>;
   return null;
+}
+
+/** Money being returned, and when it was sent. */
+export function RefundNote({ order }: { order: Order }) {
+  if (!order.refunds.length) return null;
+  const from = (n: string | null) => order.shipments.find((s) => s.number === n)?.sellerName;
+  return (
+    <div role="status" className="space-y-1 border-l-2 border-champagne pl-4">
+      {order.refunds.map((r) => (
+        <p key={r.number}>
+          {r.status === 'paid' ? `We returned ${money(r.amount)} on ${formatDate(r.paidOn!)}` : `We’re refunding ${money(r.amount)}`}
+          {r.shipment && order.shipments.length > 1 && from(r.shipment) ? ` for the pieces from ${from(r.shipment)}` : ''}.
+          {r.status !== 'paid' && <span className="text-soft"> We’ll email you when the money has been sent.</span>}
+        </p>
+      ))}
+    </div>
+  );
 }

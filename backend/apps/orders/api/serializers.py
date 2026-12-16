@@ -6,7 +6,7 @@ from rest_framework import serializers
 from apps.payments import providers
 
 from .. import services
-from ..models import Order, OrderEvent, OrderLine, SellerOrder
+from ..models import Order, OrderEvent, OrderLine, SellerOrder, ShipmentIssue
 
 
 def money(**kw):
@@ -85,7 +85,19 @@ class ShipmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = SellerOrder
         fields = ["number", "seller_name", "status", "status_label", "stage", "subtotal", "delivery_fee", "estimated", "courier",
-                  "tracking_reference", "accepted_at", "dispatched_at", "delivered_at", "lines"]
+                  "tracking_reference", "accepted_at", "dispatched_at", "delivered_at", "received_by", "refunded_at", "can_report",
+                  "open_problem", "lines"]
+
+    can_report = serializers.SerializerMethodField()
+    open_problem = serializers.SerializerMethodField()
+
+    def get_can_report(self, sub) -> bool:
+        return (sub.order.status == "paid" and not sub.refunded_at and sub.status not in {"cancelled", "returned"}
+                and not any(i.resolved_at is None and i.raised_by == "customer" for i in sub.issues.all()))
+
+    def get_open_problem(self, sub) -> str | None:
+        issue = next((i for i in sub.issues.all() if i.resolved_at is None and i.raised_by == "customer"), None)
+        return issue.get_kind_display() if issue else None
 
     def get_stage(self, sub) -> str:
         return services.SUB_STAGE[sub.status]
@@ -120,12 +132,17 @@ class CustomerOrderSerializer(serializers.ModelSerializer):
     shipments = ShipmentSerializer(source="suborders", many=True)
     timeline = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
+    refunds = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ["number", "placed_at", "status", "status_label", "stage", "email", "full_name", "phone", "address_line1", "suburb",
                   "city", "instructions", "delivery_method_name", "is_collection", "currency", "subtotal", "delivery_total",
-                  "discount_total", "total", "payment_due_at", "paid_at", "payment", "shipments", "timeline", "can_cancel"]
+                  "discount_total", "total", "payment_due_at", "paid_at", "payment", "shipments", "timeline", "can_cancel", "refunds"]
+
+    def get_refunds(self, order) -> list[dict]:
+        return [{"number": r.number, "shipment": r.suborder.number if r.suborder_id else None, "amount": r.amount,
+                 "status": r.status, "paid_on": r.paid_on} for r in order.refunds.all()]
 
     def get_stage(self, order) -> str:
         return services.stage_of(order)
@@ -177,6 +194,15 @@ class TrackSerializer(serializers.Serializer):
 
 # ------------------------------------------------------------------ staff and seller views
 
+class IssueSerializer(serializers.ModelSerializer):
+    kind_label = serializers.CharField(source="get_kind_display")
+    raised_by_label = serializers.CharField(source="get_raised_by_display")
+
+    class Meta:
+        model = ShipmentIssue
+        fields = ["id", "kind", "kind_label", "raised_by", "raised_by_label", "message", "created_at", "resolved_at", "resolution"]
+
+
 class StaffLineSerializer(CustomerLineSerializer):
     unit_supplier_price = money()
     unit_markup = money()
@@ -192,9 +218,18 @@ class StaffShipmentSerializer(ShipmentSerializer):
     seller_payable = money()
     markup_total = money()
     lines = StaffLineSerializer(many=True)
+    issues = IssueSerializer(many=True)
+    actions = serializers.SerializerMethodField()
 
     class Meta(ShipmentSerializer.Meta):
-        fields = ShipmentSerializer.Meta.fields + ["seller", "seller_payable", "markup_total"]
+        fields = ShipmentSerializer.Meta.fields + ["seller", "seller_payable", "markup_total", "stock_confirmed_at", "ready_at",
+                                                   "delivery_note", "issues", "actions"]
+
+    def get_actions(self, sub) -> list[str]:
+        acts = services.allowed_steps(sub)
+        if sub.order.status == "paid" and not sub.refunded_at:
+            acts.append("refund")
+        return acts
 
 
 class StaffOrderSerializer(CustomerOrderSerializer):
@@ -214,38 +249,139 @@ class StaffOrderSerializer(CustomerOrderSerializer):
 
 
 class SellerLineSerializer(CustomerLineSerializer):
+    id = serializers.IntegerField()
     unit_supplier_price = money()
     seller_payable = money()
 
     class Meta(CustomerLineSerializer.Meta):
-        fields = ["product_name", "sku", "colour", "size", "quantity", "unit_supplier_price", "seller_payable", "photo_id"]
+        fields = ["id", "product_name", "style_code", "sku", "colour", "size", "quantity", "unit_supplier_price", "seller_payable", "photo_id"]
+
+
+# Customer details a seller needs to send the parcel, and only while there is something to send.
+NEEDS_ADDRESS = {"awaiting_stock", "awaiting_acceptance", "processing", "ready", "dispatched", "delivery_failed"}
 
 
 class SellerOrderSerializer(serializers.ModelSerializer):
-    """A seller's own part of an order: what to send, where, and what they are owed. No other seller's lines."""
+    """A seller's own part of an order: what to send, where, and what they are owed. No other seller's lines, no
+    VEYRA markup, and the customer's contact details only while the shipment is open."""
 
     order_number = serializers.CharField(source="order.number")
     placed_at = serializers.DateTimeField(source="order.created_at")
     paid = serializers.SerializerMethodField()
+    paid_at = serializers.DateTimeField(source="order.paid_at")
     status_label = serializers.CharField(source="get_status_display")
     customer_name = serializers.CharField(source="order.full_name")
     city = serializers.CharField(source="order.city")
+    delivery = serializers.SerializerMethodField()
     delivery_method = serializers.CharField(source="order.delivery_method_name")
+    is_collection = serializers.BooleanField(source="order.is_collection")
     seller_payable = money()
+    dispatch_by = serializers.SerializerMethodField()
+    settlement = serializers.SerializerMethodField()
+    actions = serializers.SerializerMethodField()
+    issues = IssueSerializer(many=True)
     lines = SellerLineSerializer(many=True)
 
     class Meta:
         model = SellerOrder
-        fields = ["number", "order_number", "placed_at", "paid", "status", "status_label", "customer_name", "city",
-                  "delivery_method", "seller_payable", "courier", "tracking_reference", "lines"]
+        fields = ["number", "order_number", "placed_at", "paid", "paid_at", "status", "status_label", "customer_name", "city",
+                  "delivery", "delivery_method", "is_collection", "seller_payable", "dispatch_by", "courier", "tracking_reference",
+                  "stock_confirmed_at", "accepted_at", "ready_at", "dispatched_at", "delivered_at", "received_by", "delivery_note",
+                  "refunded_at", "settlement", "actions", "issues", "lines"]
 
     def get_paid(self, sub) -> bool:
         return sub.order.paid_at is not None
+
+    def get_delivery(self, sub) -> dict | None:
+        if sub.status not in NEEDS_ADDRESS or sub.order.status != "paid":
+            return None
+        o = sub.order
+        return {"name": o.full_name, "phone": o.phone, "address_line1": o.address_line1, "suburb": o.suburb, "city": o.city,
+                "instructions": o.instructions}
+
+    def get_dispatch_by(self, sub) -> str | None:
+        if sub.status not in {"awaiting_stock", "awaiting_acceptance", "processing", "ready"}:
+            return None
+        d = services.dispatch_by(sub)
+        return d.isoformat() if d else None
+
+    def get_settlement(self, sub) -> dict | None:
+        st = next((s for s in sub.settlements.all() if s.kind == "payable"), None)
+        return {"status": st.status, "label": st.get_status_display(), "amount": st.amount} if st else None
+
+    def get_actions(self, sub) -> list[str]:
+        acts = services.allowed_steps(sub)
+        if (sub.order.status == "paid" and not sub.refunded_at and sub.status not in {"cancelled", "returned"}
+                and not any(i.resolved_at is None and i.raised_by == "seller" for i in sub.issues.all())):
+            acts.append("report")
+        return acts
 
 
 class AdvanceSerializer(serializers.Serializer):
     courier = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
     tracking_reference = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    received_by = serializers.CharField(max_length=120, required=False, allow_blank=True, default="",
+                                        help_text="Who signed for or collected the parcel. Required from sellers when marking delivered.")
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="",
+                                 help_text="What happened, for a failed delivery or a return.")
+
+
+class ReportSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=ShipmentIssue.Kind.choices)
+    message = serializers.CharField(max_length=500)
+
+
+class TrackReportSerializer(ReportSerializer):
+    number = serializers.CharField(max_length=12)
+    email = serializers.EmailField()
+    shipment = serializers.CharField(max_length=16)
+
+
+class ResolveSerializer(serializers.Serializer):
+    resolution = serializers.CharField(max_length=500)
+
+
+class RefundRequestSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=300)
+    returns = serializers.DictField(child=serializers.ChoiceField(choices=sorted(services.RETURN_CHOICES)),
+                                    help_text="For each order line id: the condition it came back in, or not_returned.")
+
+
+class RefundPaymentSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class PayRefundSerializer(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    method = serializers.CharField(max_length=40, help_text="How it was returned, e.g. Bank transfer, EcoCash.")
+    reference = serializers.CharField(max_length=80)
+    paid_on = serializers.DateField()
+
+
+class RefundSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    number = serializers.CharField()
+    order = serializers.CharField(source="order.number")
+    shipment = serializers.CharField(source="suborder.number", default=None)
+    amount = money()
+    reason = serializers.CharField()
+    status = serializers.CharField()
+    approved_by = serializers.CharField(source="approved_by.email", default=None)
+    created_at = serializers.DateTimeField()
+    amount_paid = money(allow_null=True)
+    method = serializers.CharField()
+    reference = serializers.CharField()
+    paid_on = serializers.DateField(allow_null=True)
+    paid_by = serializers.CharField(source="paid_by.email", default=None)
+
+
+class StaffIssueSerializer(IssueSerializer):
+    order = serializers.CharField(source="suborder.order.number")
+    shipment = serializers.CharField(source="suborder.number")
+    seller = serializers.CharField(source="suborder.seller_name")
+
+    class Meta(IssueSerializer.Meta):
+        fields = IssueSerializer.Meta.fields + ["order", "shipment", "seller"]
 
 
 class CancelSerializer(serializers.Serializer):

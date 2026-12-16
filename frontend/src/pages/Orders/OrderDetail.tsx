@@ -7,7 +7,8 @@ import { useTitle } from '@/hooks/useTitle';
 import { useToast } from '@/context/ToastContext';
 import { Button } from '@/components/common/Button';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
-import { ClosedNote, OrderItems, OrderTotals, PaymentDue } from '@/components/common/OrderSummary';
+import { ClosedNote, OrderItems, OrderTotals, PaymentDue, RefundNote } from '@/components/common/OrderSummary';
+import { ShipmentProblems } from '@/components/common/ShipmentProblems';
 import { OrderTimeline } from '@/components/common/OrderTimeline';
 import { PanelHead } from '@/pages/Account/PanelHead';
 import { formatDate } from '@/utils/format';
@@ -39,6 +40,7 @@ export default function OrderDetail() {
       <PanelHead title={`Order ${order.number}`} text={`Placed ${formatDate(order.placedAt)}. ${headline}`} />
       <div className="space-y-5">
         <ClosedNote order={order} />
+        <RefundNote order={order} />
         <PaymentDue order={order} />
         {!isClosed(order) && <div className="border border-line p-5 sm:p-8"><OrderTimeline order={order} /></div>}
       </div>
@@ -52,6 +54,7 @@ export default function OrderDetail() {
           {order.canCancel && <Button variant="outline" onClick={cancel} disabled={cancelling}>{cancelling ? 'Cancelling' : 'Cancel order'}</Button>}
         </dl>
       </div>
+      <ShipmentProblems order={order} onChange={setChanged} />
     </>
   );
 }

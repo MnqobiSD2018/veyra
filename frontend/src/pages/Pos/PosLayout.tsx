@@ -13,10 +13,12 @@ const links = [
   { to: '/seller/pos/sales', label: 'Sales', need: CAN.sell },
   { to: '/seller/pos/today', label: 'Takings', need: CAN.reports },
   { to: '/seller/pos/stock', label: 'Stock', need: CAN.stock },
+  { to: '/seller/orders', label: 'Orders', need: CAN.orders },
+  { to: '/seller/payouts', label: 'Payouts', need: CAN.finance },
   { to: '/seller/pos/staff', label: 'Staff', need: CAN.staff },
 ];
 
-/** The till has its own plain frame: no storefront header, so nothing distracts at the counter. */
+/** The store area (till, online orders, payouts) has its own plain frame: no storefront header, so nothing distracts at the counter. */
 export function PosLayout() {
   const { user, ready, logout } = useAuth();
   const { pathname } = useLocation();
@@ -35,7 +37,7 @@ export function PosLayout() {
   const allowed = links.filter((l) => can(l.need));
   // A page the role can't use (typed in, or an old link) sends them to the first one they can.
   const page = links.filter((l) => !l.end).find((l) => pathname.startsWith(l.to)) ?? (pathname === '/seller/pos' ? links[0] : null);
-  if (page && !can(page.need)) return <Navigate to={allowed[0]?.to ?? '/'} replace />;
+  if ((page && !can(page.need)) || pathname.replace(/\/$/, '') === '/seller') return <Navigate to={allowed[0]?.to ?? '/'} replace />;
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur print:hidden">

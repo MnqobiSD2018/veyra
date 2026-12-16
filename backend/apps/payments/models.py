@@ -48,3 +48,33 @@ class WebhookEvent(models.Model):
     class Meta:
         ordering = ["-received_at"]
         constraints = [models.UniqueConstraint(fields=["provider", "dedupe_key"], name="webhook_once")]
+
+
+class Refund(TimeStampedModel):
+    """Money owed back to a customer. Approving it records what is owed; it is only "paid" once finance records the
+    real transfer (amount, method, reference and date)."""
+
+    class Status(models.TextChoices):
+        APPROVED = "approved", "Approved, to be paid"
+        PAID = "paid", "Paid to the customer"
+
+    order = models.ForeignKey("orders.Order", on_delete=models.PROTECT, related_name="refunds")
+    suborder = models.OneToOneField("orders.SellerOrder", null=True, blank=True, on_delete=models.PROTECT, related_name="refund",
+                                    help_text="Empty when the whole payment is returned, e.g. paid after the stock was gone.")
+    number = models.CharField(max_length=16, unique=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reason = models.CharField(max_length=300)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.APPROVED, db_index=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
+    amount_paid = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    method = models.CharField(max_length=40, blank=True)
+    reference = models.CharField(max_length=80, blank=True)
+    paid_on = models.DateField(null=True, blank=True)
+    paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.number

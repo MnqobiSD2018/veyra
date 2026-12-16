@@ -200,7 +200,7 @@ class PaymentAndFulfilmentTests(CheckoutBase):
         seller_api.force_login(alice)
         mine = seller_api.get("/api/v1/seller/orders/").json()["results"]
         self.assertEqual([(o["order_number"], o["paid"], o["status"], o["seller_payable"]) for o in mine],
-                         [(number, True, "awaiting_acceptance", 30.0)])
+                         [(number, True, "awaiting_stock", 30.0)])
         self.assertNotIn("unit_retail_price", str(mine), "sellers see what they are owed, not VEYRA's markup")
         seller_api.force_login(bob)
         self.assertEqual(seller_api.get("/api/v1/seller/orders/").json()["results"], [])
@@ -219,14 +219,14 @@ class PaymentAndFulfilmentTests(CheckoutBase):
         self.assertEqual((b[Account.CASH], b[Account.SELLER_PAYABLE], b[Account.MARKUP_REVENUE]), (D("13.00"), D("10.00"), D("3.00")))
         self.assertEqual(ledger.balances(seller=alice)[Account.SELLER_PAYABLE], D("10.00"))
 
-        # Customer delivery updates.
+        # Customer collection updates (the full settlement side of Scenario E is in apps/settlements/tests).
         sub = SellerOrder.objects.get()
-        for step in ["accept", "dispatch", "deliver"]:
+        for step in ["accept", "ready", "deliver"]:
             services.advance(sub, step, self.ops)
         order = self.api.post("/api/v1/orders/track/", {"number": number, "email": "TARIRO@example.com"}, format="json").json()
         self.assertEqual(order["stage"], "delivered")
         self.assertEqual([e["kind"] for e in order["timeline"]],
-                         ["placed", "payment_confirmed", "accepted", "dispatched", "delivered"])
+                         ["placed", "payment_confirmed", "accepted", "ready", "delivered"])
 
     def test_scenario_f_three_sellers_one_payment(self):
         sellers = [seller(f"s{i}@example.com") for i in range(3)]

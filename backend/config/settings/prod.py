@@ -32,3 +32,6 @@ SPECTACULAR_SETTINGS = {
 
 # HSTS preload is a long-term commitment for the whole domain; opt in deliberately once HTTPS is settled.
 SILENCED_SYSTEM_CHECKS = ["security.W021"]
+
+# Sellers' payout numbers are encrypted with this key; never fall back to one derived from the secret key here.
+PAYOUT_DETAILS_KEY = env("PAYOUT_DETAILS_KEY")
