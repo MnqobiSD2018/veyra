@@ -32,7 +32,7 @@ export function CartLineItem({ line, large, onNavigate }: { line: CartLine; larg
             <div className="min-w-0">
               <Link to={href} onClick={onNavigate} className={cn('block font-medium text-balance hover:opacity-70', large && 'sm:text-lg')}>{p.name}</Link>
               <p className="mt-0.5 text-sm text-soft">{line.colour}{line.size !== 'One size' && `, size ${line.size}`}</p>
-              <p className="text-sm text-soft">{money(p.price)} each</p>
+              <p className="text-sm text-soft">{money(line.unitPrice)} each</p>
             </div>
             <Ticker value={money(line.lineTotal)} className="shrink-0 font-medium" />
           </div>

@@ -96,13 +96,20 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Markup rules (a default, plus optional per-category rules) only propose a markup; each price is still approved by a person. Settings: `PRICING_DEFAULT_MARKUP_PERCENT`, `PRICING_LOW_MARGIN_PERCENT`, `PRICING_HIGH_MARGIN_PERCENT`.
 - Staff endpoints: `/api/v1/manage/pricing/` (`requests/` with `approve/`, `reject/` and `preview/`; `products/` with `supplier-price/`, `suspend/`, `reinstate/`, `history/` and `?margin=low|high`; `markup-rules/`). Sellers: `/api/v1/seller/products/{id}/pricing/` shows their supplier price, status, payable per unit and the retail price for reference, and takes a new supplier price.
 
+## Bag and wishlist
+
+- The bag and the wishlist are kept on the server (`/api/v1/cart/` and `/api/v1/wishlist/`). Guests have them too, tied to their browser session; signing in merges the guest's into the account's (quantities add up within stock). One bag can hold pieces from any number of sellers.
+- The server decides stock and prices. Each time the bag is read it is checked again: pieces no longer on sale or sold out are taken out, quantities above what is left are lowered, and changed prices are pointed out. The shopper sees each change once, as a message. A line holds at most 20.
+- In the app, taps update the screen at once (the add-to-bag animation never waits); the request follows and the server's answer replaces the estimate. Bags and wishlists saved in the browser before this step are moved to the server once.
+- Changes to a bag need the CSRF token, for guests as well as signed-in shoppers.
+- `manage.py clear_old_guest_bags` (default: untouched for 30 days) removes abandoned guest bags and wishlists; customers' own are kept. Run it daily.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.
 
 | Feature | Today | Real version in |
 | --- | --- | --- |
-| Bag and wishlist | Browser storage only | Step 6 |
 | Orders and payments | Saved in the browser; nothing is charged | Step 7 |
 | Newsletter and contact forms | Nothing is sent | Step 12 |
 

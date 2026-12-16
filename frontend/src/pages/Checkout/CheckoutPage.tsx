@@ -97,7 +97,7 @@ export default function CheckoutPage() {
     const now = new Date().toISOString();
     const order: Order = {
       id, placedAt: now, stage: 'placed', timeline: { placed: now },
-      items: lines.map((l) => ({ productId: l.productId, colour: l.colour, size: l.size, quantity: l.quantity, unitPrice: l.product.price })),
+      items: lines.map((l) => ({ productId: l.productId, colour: l.colour, size: l.size, quantity: l.quantity, unitPrice: l.unitPrice })),
       subtotal, deliveryFee: fee, total, deliveryMethod: delivery.name, paymentMethod: payment.name,
       customer: { fullName: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim(), phone: form.phone.trim() },
       address: { line1: collect ? 'Collection point' : form.line1.trim(), suburb: collect ? '' : form.suburb.trim(), city: form.city, instructions: form.instructions.trim() || undefined },

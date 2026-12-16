@@ -18,6 +18,8 @@ api_v1 = [
     path("manage/catalogue/", include(catalogue_manage_urls)),
     path("manage/inventory/", include(inventory_manage_urls)),
     path("manage/pricing/", include(pricing_manage_urls)),
+    path("cart/", include("apps.cart.api.urls")),
+    path("wishlist/", include("apps.wishlist.api.urls")),
     path("seller/", include(pricing_seller_urls)),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

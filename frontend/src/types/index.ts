@@ -59,7 +59,8 @@ export interface Facets {
 }
 
 export interface CartLineRef { key: string; productId: string; colour: string; size: string; quantity: number }
-export interface CartLine extends CartLineRef { product: Product; image: Shot; lineTotal: number; max: number }
+/** A bag line. Prices and `max` come from the server; between a tap and its reply they are estimated from the product. */
+export interface CartLine extends CartLineRef { id?: number; product: Product; image: Shot; unitPrice: number; lineTotal: number; max: number }
 
 export interface Address {
   id: number; label: string; fullName: string; phone: string;

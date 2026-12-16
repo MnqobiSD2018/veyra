@@ -34,6 +34,8 @@ export const productCache = {
   /** Whether the id has been asked about (null means it is no longer on sale). */
   known: (id: string) => cache.has(id),
   forget: (ids: string[]) => ids.forEach((id) => cache.set(id, null)),
+  /** Store products another endpoint (the bag, the wishlist) already sent, so nothing asks for them again. */
+  remember: (products: Product[]) => { remember(products); },
   subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
   version: () => version,
 };

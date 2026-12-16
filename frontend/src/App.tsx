@@ -10,13 +10,13 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <WishlistProvider>
-          <CartProvider>
-            <ToastProvider>
+        <ToastProvider>
+          <WishlistProvider>
+            <CartProvider>
               <RouterProvider router={router} />
-            </ToastProvider>
-          </CartProvider>
-        </WishlistProvider>
+            </CartProvider>
+          </WishlistProvider>
+        </ToastProvider>
       </AuthProvider>
     </MotionConfig>
   );
