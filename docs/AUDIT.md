@@ -40,10 +40,11 @@ The mock pieces were deliberately kept behind `services/*`. In each later step t
 
 ## Not present yet
 
-Sellers, a seller dashboard, POS, admin dashboard, multi-vendor orders, image processing, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
+Sellers' dashboard, admin dashboard, multi-vendor orders, image processing, the $2 Edit, reviews, notifications, support tickets, content management, analytics and an audit log.
 
 ## Known gaps to handle along the way
 
 - ~~`Product.stock` is one number per product.~~ Fixed: variants in Step 3, shared inventory records and ledger in Step 4.
 - ~~Checkout trusts prices calculated in the browser.~~ Fixed in Step 7: the server prices every order.
 - ~~Order IDs are random numbers made in the browser.~~ Fixed in Step 7: the server creates them.
+- ~~No point of sale.~~ Added in Step 8: a seller till on the shared stock, with store staff roles.

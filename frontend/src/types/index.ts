@@ -69,7 +69,7 @@ export interface Address {
 /** An address being written; `id` is missing until the server saves it. */
 export type AddressDraft = Omit<Address, 'id'> & { id?: number };
 
-export type AccountType = 'customer' | 'seller' | 'staff';
+export type AccountType = 'customer' | 'seller' | 'staff' | 'store_staff';
 
 /** The signed-in user, as the API describes them. Roles and capabilities are decided by the server. */
 export interface User {
@@ -85,7 +85,11 @@ export interface User {
   emailVerified: boolean;
   hasPassword: boolean;
   dateJoined: string;
+  /** Sellers and their store staff: the store they work in and what they may do there. */
+  store: { name: string; role: StoreRole; capabilities: string[] } | null;
 }
+
+export type StoreRole = 'owner' | 'manager' | 'cashier' | 'inventory_assistant';
 
 export type SortKey = 'recommended' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling' | 'relevance';
 

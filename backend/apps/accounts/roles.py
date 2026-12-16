@@ -15,6 +15,8 @@ class AccountType(models.TextChoices):
     CUSTOMER = "customer", "Customer"
     SELLER = "seller", "Seller"
     STAFF = "staff", "Staff"
+    # A seller's own employee (manager, cashier, inventory assistant). Created only by the seller; see apps/stores.
+    STORE_STAFF = "store_staff", "Store staff"
 
 
 class StaffRole(models.TextChoices):

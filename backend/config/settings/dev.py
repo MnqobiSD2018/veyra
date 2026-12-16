@@ -5,4 +5,7 @@ from .base import env
 
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["127.0.0.1", "localhost"])
+# Any *.localhost name is this computer. Allowing them lets you sign in as two people at once while testing
+# (e.g. a seller at http://pos.localhost:5183 and a customer at http://localhost:5183), as cookies are per host.
+ALLOWED_HOSTS = [*ALLOWED_HOSTS, ".localhost"]
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

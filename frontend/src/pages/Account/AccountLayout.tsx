@@ -21,6 +21,7 @@ export function AccountLayout() {
   if (!ready) return <div className="shell pt-8 pb-24 lg:pt-14" aria-busy="true"><div className="skeleton h-16 max-w-md" /><div className="skeleton mt-12 h-64" /></div>;
   // While this page animates out it can already see the next location; only redirect from account pages.
   if (!user) return pathname.startsWith('/account') ? <Navigate to="/login" replace state={{ from: pathname }} /> : null;
+  const nav = user.store ? [...links, { to: '/seller/pos', label: 'Store till' }] : links;
   const resend = () => {
     setResent('sending');
     authService.resendVerification().then(
@@ -43,7 +44,7 @@ export function AccountLayout() {
       <div className="mt-6 grid gap-8 lg:mt-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-16 xl:gap-24">
         <nav aria-label="Account" className="no-scrollbar -mx-[clamp(1rem,4vw,3.5rem)] overflow-x-auto border-b border-line px-[clamp(1rem,4vw,3.5rem)] lg:mx-0 lg:border-0 lg:px-0">
           <ul className="flex gap-6 lg:sticky lg:top-28 lg:flex-col lg:gap-0">
-            {links.map((l) => (
+            {nav.map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} end={l.end} className={({ isActive }) => cn('relative flex min-h-12 items-center whitespace-nowrap transition-colors lg:min-h-11', isActive ? 'font-medium' : 'text-soft hover:text-ink')}>
                   {({ isActive }) => <>{l.label}{isActive && <motion.span layoutId="account-tab" className="absolute inset-x-0 bottom-0 h-[2px] bg-ink lg:inset-y-3 lg:right-auto lg:-left-4 lg:h-auto lg:w-[2px]" transition={{ duration: 0.4, ease: EASE }} />}</>}

@@ -1,5 +1,5 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useTitle } from '@/hooks/useTitle';
 import { Button } from '@/components/common/Button';
@@ -17,7 +17,6 @@ import { AuthShell } from './AuthShell';
 export default function LoginPage() {
   useTitle('Log in');
   const { user, login } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   const from = returnPath(location.state);
   const [email, setEmail] = useState('');
@@ -28,7 +27,9 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string>();
   const onGoogleError = useCallback((m: string) => setFormError(m), []);
   // Only redirect while this is the current page: during its exit animation it already sees the next location.
-  if (user && location.pathname === '/login') return <Navigate to={from} replace />;
+  // Sellers and their store staff go to the till unless they were on their way somewhere.
+  const target = user?.store && !(location.state as { from?: string } | null)?.from ? '/seller/pos' : from;
+  if (user && location.pathname === '/login') return <Navigate to={target} replace />;
 
   const errors = tried ? { email: isEmail(email) ? undefined : 'Enter an email address like name@example.com.', password: password ? undefined : 'Enter your password.' } : {};
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -40,7 +41,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(email.trim(), password, remember);
-      navigate(from, { replace: true });
+      // The redirect above runs once the signed-in user arrives, and picks the till for store people.
     } catch (err) {
       setFormError(apiErrors(err, []).form);
       setBusy(false);

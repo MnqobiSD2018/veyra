@@ -11,6 +11,8 @@ from apps.inventory.api.urls import manage_urls as inventory_manage_urls
 from apps.ledger import api as ledger_api
 from apps.orders.api import urls as orders_urls
 from apps.payments import api as payments_api
+from apps.pos import api as pos_api
+from apps.stores import api as stores_api
 from apps.shipping import api as shipping_api
 from rest_framework.routers import SimpleRouter
 
@@ -23,6 +25,13 @@ staff_finance.register("ledger", ledger_api.LedgerViewSet, basename="ledger")
 staff_finance.register("delivery/zones", shipping_api.ZoneViewSet, basename="delivery-zone")
 staff_finance.register("delivery/methods", shipping_api.MethodViewSet, basename="delivery-method")
 staff_finance.register("delivery/rates", shipping_api.RateViewSet, basename="delivery-rate")
+
+# A seller's store and till, under /api/v1/seller/.
+store_router = SimpleRouter()
+store_router.register("staff", stores_api.StoreStaffViewSet, basename="store-staff")
+store_router.register("inventory", stores_api.StoreInventoryViewSet, basename="store-inventory")
+pos_router = SimpleRouter()
+pos_router.register("transactions", pos_api.SaleViewSet, basename="pos-sale")
 
 api_v1 = [
     path("", include("apps.core.urls")),
@@ -39,6 +48,11 @@ api_v1 = [
     path("manage/orders/", include(orders_urls.manage_urls)),
     path("manage/", include(staff_finance.urls)),
     path("seller/", include(orders_urls.seller_urls)),
+    path("seller/store/", include(store_router.urls)),
+    path("seller/pos/setup/", pos_api.TillSetupView.as_view(), name="pos-setup"),
+    path("seller/pos/products/", pos_api.TillProductsView.as_view(), name="pos-products"),
+    path("seller/pos/summary/", pos_api.SummaryView.as_view(), name="pos-summary"),
+    path("seller/pos/", include(pos_router.urls)),
     path("payments/webhooks/<slug:provider>/", payments_api.WebhookView.as_view(), name="payment-webhook"),
     path("seller/", include(pricing_seller_urls)),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),

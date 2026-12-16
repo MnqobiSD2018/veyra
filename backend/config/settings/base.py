@@ -43,6 +43,8 @@ LOCAL_APPS = [
     "apps.orders",
     "apps.payments",
     "apps.ledger",
+    "apps.stores",
+    "apps.pos",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -201,6 +203,8 @@ SPECTACULAR_SETTINGS = {
         "ProductStatusEnum": "apps.catalogue.models.ProductStatus",
         "PricingStatusEnum": "apps.pricing.models.PricingStatus",
         "PriceRequestStatusEnum": "apps.pricing.models.PriceRequest.Status",
+        "SaleStatusEnum": "apps.pos.models.Sale.Status",
+        "StockOnReversalEnum": "apps.pos.models.Sale.StockOnReversal",
     },
 }
 

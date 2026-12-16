@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from ..models import Address
@@ -16,12 +17,13 @@ class UserSerializer(serializers.ModelSerializer):
     email_verified = serializers.BooleanField(read_only=True)
     capabilities = serializers.SerializerMethodField()
     has_password = serializers.SerializerMethodField()
+    store = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             "id", "email", "first_name", "last_name", "full_name", "phone", "account_type", "staff_roles",
-            "capabilities", "email_verified", "has_password", "date_joined",
+            "capabilities", "email_verified", "has_password", "date_joined", "store",
         ]
         read_only_fields = fields
 
@@ -30,6 +32,15 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_has_password(self, user) -> bool:
         return user.has_usable_password()
+
+    @extend_schema_field(inline_serializer("UserStore", {"name": serializers.CharField(), "role": serializers.CharField(),
+                                                         "capabilities": serializers.ListField(child=serializers.CharField())}, allow_null=True))
+    def get_store(self, user):
+        """For sellers and their staff: the store they work in and what they may do there."""
+        from apps.stores.services import access_for
+
+        access = access_for(user)
+        return access and {"name": access.store_name, "role": access.role, "capabilities": sorted(access.capabilities)}
 
 
 class _PasswordPair(serializers.Serializer):

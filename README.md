@@ -115,6 +115,17 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Unpaid orders can be cancelled by the customer, and expire when the payment time runs out: run `manage.py expire_unpaid_orders` every few minutes (with `release_expired_reservations`).
 - Customers see their orders at `/api/v1/orders/`; anyone can track one with its number and email (`/orders/track/`, rate-limited). Staff manage orders at `/api/v1/manage/orders/` (accept, dispatch with tracking, deliver, per shipment) and delivery settings at `/api/v1/manage/delivery/`. Sellers see only their own shipments at `/api/v1/seller/orders/`.
 
+## Seller till (POS)
+
+- Sellers (and the staff they add) sell in their own shops at `/seller/pos`, from the same stock and at the same approved prices as the online shop. The server prices every sale and checks the stock; the till can't change a price.
+- A sale is recorded once, even if the till retries after a dropped connection. Every sale has a receipt (`R-YYMMDD-XXXXX`) that can be printed or downloaded as a PDF.
+- Completed sales can't be edited or deleted. A manager or the owner can reverse one, with a reason, and say what happened to the pieces (back on sale, damaged, not returned).
+- Takings at the till are the store's own money. They are not added to VEYRA's ledger or the seller's online balance, and VEYRA does not verify cash, card or mobile money taken in a shop.
+- Store staff roles: owner (the seller), manager, cashier and inventory assistant. Owners and managers add staff by email; each person sets their own password from the emailed link. A person can only belong to one store.
+- APIs: `/api/v1/seller/pos/` (setup, products, transactions, summary) and `/api/v1/seller/store/` (staff, inventory).
+- Not available yet: selling offline, discounts at the till and till shifts.
+- To test as two people at once, open the site at `http://localhost:5183` in one tab and `http://pos.localhost:5183` in another: they keep separate sign-ins.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.

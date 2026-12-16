@@ -1,0 +1,57 @@
+import { Suspense } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { Logo } from '@/components/common/Logo';
+import { CAN } from '@/services/pos';
+import { cn } from '@/utils/cn';
+
+const ROLE: Record<string, string> = { owner: 'Owner', manager: 'Manager', cashier: 'Cashier', inventory_assistant: 'Inventory assistant' };
+
+const links = [
+  { to: '/seller/pos', label: 'Sell', end: true, need: CAN.sell },
+  { to: '/seller/pos/sales', label: 'Sales', need: CAN.sell },
+  { to: '/seller/pos/today', label: 'Takings', need: CAN.reports },
+  { to: '/seller/pos/stock', label: 'Stock', need: CAN.stock },
+  { to: '/seller/pos/staff', label: 'Staff', need: CAN.staff },
+];
+
+/** The till has its own plain frame: no storefront header, so nothing distracts at the counter. */
+export function PosLayout() {
+  const { user, ready, logout } = useAuth();
+  const { pathname } = useLocation();
+  if (!ready) return <div className="grid min-h-dvh place-items-center" aria-busy="true"><div className="skeleton h-10 w-48" /></div>;
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname }} />;
+  if (!user.store) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-ivory p-6 text-center">
+        <div className="max-w-md"><Logo className="mx-auto h-5" /><h1 className="display mt-10 text-4xl">The till is for VEYRA sellers</h1>
+          <p className="mt-3 text-soft">Sellers and the staff they add can sell in their shops here, from the same stock as the online shop.</p>
+          <Link to="/" className="link-drawn mt-8 inline-block">Back to the shop</Link></div>
+      </div>
+    );
+  }
+  const can = (c: string) => user.store!.capabilities.includes(c);
+  const allowed = links.filter((l) => can(l.need));
+  // A page the role can't use (typed in, or an old link) sends them to the first one they can.
+  const page = links.filter((l) => !l.end).find((l) => pathname.startsWith(l.to)) ?? (pathname === '/seller/pos' ? links[0] : null);
+  if (page && !can(page.need)) return <Navigate to={allowed[0]?.to ?? '/'} replace />;
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur print:hidden">
+        <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
+          <Link to="/seller/pos" aria-label="Till home"><Logo className="h-4" /></Link>
+          <span className="hidden min-w-0 truncate border-l border-line pl-4 text-sm sm:block"><span className="font-medium">{user.store.name}</span><span className="text-soft"> · {ROLE[user.store.role]}</span></span>
+          <nav aria-label="Till" className="ml-auto flex items-center gap-1 overflow-x-auto">
+            {allowed.map((l) => (
+              <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => cn('caps whitespace-nowrap px-3 py-2 text-[0.7rem] transition-colors', isActive ? 'bg-ink text-paper' : 'hover:bg-ivory')}>{l.label}</NavLink>
+            ))}
+          </nav>
+          <span className="hidden text-sm text-soft md:block">{user.firstName || user.email}</span>
+          <button type="button" onClick={() => void logout()} aria-label="Sign out" className="grid size-10 place-items-center hover:bg-ivory"><LogOut size={18} strokeWidth={1.5} /></button>
+        </div>
+      </header>
+      <main className="flex min-h-0 flex-1 flex-col"><Suspense fallback={<div className="skeleton m-6 h-64" />}><Outlet /></Suspense></main>
+    </div>
+  );
+}

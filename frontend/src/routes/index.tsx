@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { FlightProvider } from '@/context/FlightContext';
@@ -30,11 +30,32 @@ const SavedItems = lazy(() => account().then((m) => ({ default: m.SavedItems }))
 const Settings = lazy(() => account().then((m) => ({ default: m.Settings })));
 const OrderHistory = lazy(() => import('@/pages/Orders/OrderHistory'));
 const OrderDetail = lazy(() => import('@/pages/Orders/OrderDetail'));
+const PosLayout = lazy(() => import('@/pages/Pos/PosLayout').then((m) => ({ default: m.PosLayout })));
+const SellPage = lazy(() => import('@/pages/Pos/SellPage'));
+const SalesPage = lazy(() => import('@/pages/Pos/SalesPage'));
+const SaleDetail = lazy(() => import('@/pages/Pos/SaleDetail'));
+const TodayPage = lazy(() => import('@/pages/Pos/TodayPage'));
+const StockPage = lazy(() => import('@/pages/Pos/StockPage'));
+const StaffPage = lazy(() => import('@/pages/Pos/StaffPage'));
 
 /** The bag flight and the confirmation link into the app, so these providers sit inside the router. */
 const Shell = () => <UIProvider><FlightProvider><Layout /></FlightProvider></UIProvider>;
 
 export const router = createBrowserRouter([
+  {
+    // The seller's till: its own frame, outside the storefront's header and footer.
+    path: '/seller/pos',
+    element: <Suspense fallback={null}><PosLayout /></Suspense>,
+    errorElement: <ErrorPage />,
+    children: [
+      { index: true, element: <SellPage /> },
+      { path: 'sales', element: <SalesPage /> },
+      { path: 'sales/:number', element: <SaleDetail /> },
+      { path: 'today', element: <TodayPage /> },
+      { path: 'stock', element: <StockPage /> },
+      { path: 'staff', element: <StaffPage /> },
+    ],
+  },
   {
     element: <Shell />,
     errorElement: <ErrorPage />,
