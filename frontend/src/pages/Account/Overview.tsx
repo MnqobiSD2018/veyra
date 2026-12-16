@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { getOrders } from '@/services/orders';
+import { expectedBy, ordersApi } from '@/services/orders';
+import { useApi } from '@/hooks/useApi';
 import { useTitle } from '@/hooks/useTitle';
 import { OrderTimeline } from '@/components/common/OrderTimeline';
 import { Photo } from '@/components/common/Photo';
@@ -11,15 +12,20 @@ export function Overview() {
   useTitle('My account');
   const { addresses } = useAuth();
   const { items } = useWishlist();
-  const active = getOrders().find((o) => o.stage !== 'delivered');
+  // The latest order still on its way, in full so its timeline can be drawn.
+  const { data: active } = useApi(async () => {
+    const latest = (await ordersApi.list()).find((o) => o.stage !== 'delivered' && (o.status === 'paid' || o.status === 'awaiting_payment'));
+    return latest ? ordersApi.get(latest.number) : null;
+  }, []);
+  const expected = active && expectedBy(active);
   const home = addresses.find((a) => a.isDefault) ?? addresses[0];
   return (
     <div className="space-y-5">
       {active && (
         <section className="border border-line p-5 sm:p-8">
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <div><h2 className="display text-2xl sm:text-3xl">On its way to you</h2><p className="mt-1 text-soft">Order {active.id}, expected {formatDate(active.estimated)}</p></div>
-            <Link to={`/account/orders/${active.id}`} className="link-drawn text-sm font-medium">View order</Link>
+            <div><h2 className="display text-2xl sm:text-3xl">{active.status === 'awaiting_payment' ? 'Waiting for your payment' : 'On its way to you'}</h2><p className="mt-1 text-soft">Order {active.number}{expected && `, expected ${formatDate(expected)}`}</p></div>
+            <Link to={`/account/orders/${active.number}`} className="link-drawn text-sm font-medium">View order</Link>
           </div>
           <OrderTimeline order={active} />
         </section>

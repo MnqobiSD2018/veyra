@@ -39,6 +39,10 @@ LOCAL_APPS = [
     "apps.pricing",
     "apps.cart",
     "apps.wishlist",
+    "apps.shipping",
+    "apps.orders",
+    "apps.payments",
+    "apps.ledger",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -105,6 +109,15 @@ STOCK_RESERVATION_MINUTES = env.int("STOCK_RESERVATION_MINUTES", default=30)
 PRICING_DEFAULT_MARKUP_PERCENT = env.int("PRICING_DEFAULT_MARKUP_PERCENT", default=30)
 PRICING_LOW_MARGIN_PERCENT = env.int("PRICING_LOW_MARGIN_PERCENT", default=10)
 PRICING_HIGH_MARGIN_PERCENT = env.int("PRICING_HIGH_MARGIN_PERCENT", default=60)
+# Bank transfer: how long an unpaid order holds its stock, and the account customers pay into. Leave the details
+# empty until VEYRA's account is confirmed: customers are then told the details will be emailed.
+BANK_TRANSFER_HOURS = env.int("BANK_TRANSFER_HOURS", default=48)
+BANK_TRANSFER_DETAILS = {
+    "bank": env.str("BANK_TRANSFER_BANK", default=""),
+    "account_name": env.str("BANK_TRANSFER_ACCOUNT_NAME", default=""),
+    "account_number": env.str("BANK_TRANSFER_ACCOUNT_NUMBER", default=""),
+    "branch": env.str("BANK_TRANSFER_BRANCH", default=""),
+}
 
 # Google sign-in (ID-token flow). Only the public client ID is needed; empty means "not configured".
 GOOGLE_OAUTH_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="")
@@ -167,6 +180,9 @@ REST_FRAMEWORK = {
         "auth_login": env("THROTTLE_AUTH_LOGIN", default="10/min"),
         "auth_register": env("THROTTLE_AUTH_REGISTER", default="10/hour"),
         "auth_email": env("THROTTLE_AUTH_EMAIL", default="5/hour"),
+        # Looking up an order by number and email, against guessing order numbers.
+        "order_track": env("THROTTLE_ORDER_TRACK", default="20/hour"),
+        "checkout": env("THROTTLE_CHECKOUT", default="30/hour"),
     },
     "COERCE_DECIMAL_TO_STRING": True,
 }
@@ -177,6 +193,15 @@ SPECTACULAR_SETTINGS = {
     "VERSION": APP_VERSION,
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": r"/api/v1",
+    # Several models have a field called "status"; give each choice set its own name in the schema.
+    "ENUM_NAME_OVERRIDES": {
+        "OrderStatusEnum": "apps.orders.models.OrderStatus",
+        "ShipmentStatusEnum": "apps.orders.models.SellerOrder.Status",
+        "PaymentStatusEnum": "apps.payments.models.Payment.Status",
+        "ProductStatusEnum": "apps.catalogue.models.ProductStatus",
+        "PricingStatusEnum": "apps.pricing.models.PricingStatus",
+        "PriceRequestStatusEnum": "apps.pricing.models.PriceRequest.Status",
+    },
 }
 
 LOGGING = {

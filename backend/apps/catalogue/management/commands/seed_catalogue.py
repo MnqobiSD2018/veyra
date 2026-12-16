@@ -51,6 +51,12 @@ class Command(BaseCommand):
     def remove(self):
         products = Product.objects.filter(is_seed=True)
         n = products.count()
+        from apps.orders.models import OrderLine  # orders are financial records: never deleted to tidy up samples
+
+        ordered = OrderLine.objects.filter(product__in=products).values("suborder__order").distinct().count()
+        if ordered:
+            raise CommandError(f"{ordered} order(s) include seed products. Orders are permanent records, so the sample "
+                               "catalogue can't be removed from this database. Use a fresh database for launch.")
         Collection.objects.filter(is_seed=True).delete()
         inventory.purge_ledger_for(products)
         pricing.purge_history_for(products)  # the one sanctioned deletion of stock history: sample data only

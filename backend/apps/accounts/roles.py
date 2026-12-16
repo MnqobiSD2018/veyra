@@ -39,6 +39,8 @@ class Capability:
     ORDERS_VIEW = "orders.view"
     ORDERS_MANAGE = "orders.manage"
     REFUNDS_PROCESS = "refunds.process"
+    PAYMENTS_VERIFY = "payments.verify"  # confirm money received outside an automatic provider (bank transfers)
+    DELIVERY_MANAGE = "delivery.manage"  # delivery zones, methods and fees
     FINANCE_VIEW = "finance.view"
     PAYOUTS_MANAGE = "payouts.manage"
     CUSTOMERS_VIEW = "customers.view"
@@ -64,7 +66,7 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
     StaffRole.SUPER_ADMIN: Capability.all(),
     StaffRole.ADMIN_STAFF: frozenset({
         C.DASHBOARD_VIEW, C.SELLERS_MANAGE, C.PRODUCTS_MODERATE, C.IMAGES_MODERATE, C.CATEGORIES_MANAGE, C.PRICING_MANAGE,
-        C.INVENTORY_VIEW, C.INVENTORY_MANAGE, C.ORDERS_VIEW, C.ORDERS_MANAGE, C.CUSTOMERS_VIEW, C.CUSTOMERS_RESTRICT,
+        C.INVENTORY_VIEW, C.INVENTORY_MANAGE, C.ORDERS_VIEW, C.ORDERS_MANAGE, C.DELIVERY_MANAGE, C.CUSTOMERS_VIEW, C.CUSTOMERS_RESTRICT,
         C.SUPPORT_HANDLE, C.REPORTS_VIEW, C.CONTENT_MANAGE, C.POS_OVERVIEW,
     }),
     # Spec, Part 12: moderators approve listings and photos but never see money.
@@ -73,7 +75,7 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
     }),
     # Finance: transactions, payouts, pricing and reports; no security settings.
     StaffRole.FINANCE_ADMIN: frozenset({
-        C.DASHBOARD_VIEW, C.FINANCE_VIEW, C.PAYOUTS_MANAGE, C.PRICING_MANAGE, C.REFUNDS_PROCESS,
+        C.DASHBOARD_VIEW, C.FINANCE_VIEW, C.PAYOUTS_MANAGE, C.PRICING_MANAGE, C.REFUNDS_PROCESS, C.PAYMENTS_VERIFY,
         C.REPORTS_VIEW, C.ORDERS_VIEW, C.POS_OVERVIEW,
     }),
     StaffRole.ORDER_MANAGER: frozenset({

@@ -27,6 +27,8 @@ interface CartValue {
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
   clear: () => void;
+  /** Reload the bag from the server, e.g. after checkout changed it there. */
+  refresh: () => void;
 }
 
 const CartContext = createContext<CartValue | null>(null);
@@ -128,14 +130,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [enqueue]);
 
   const clear = useCallback(() => enqueue([], () => cartApi.clear()), [enqueue]);
+  const refresh = useCallback(() => enqueue(null, () => cartApi.get()), [enqueue]);
 
   const value = useMemo<CartValue>(() => ({
     lines,
     loading,
     count: lines.reduce((n, l) => n + l.quantity, 0),
     subtotal: lines.reduce((n, l) => n + l.lineTotal, 0),
-    add, setQuantity, remove, clear,
-  }), [lines, loading, add, setQuantity, remove, clear]);
+    add, setQuantity, remove, clear, refresh,
+  }), [lines, loading, add, setQuantity, remove, clear, refresh]);
 
   return <CartContext value={value}>{children}</CartContext>;
 }

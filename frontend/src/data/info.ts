@@ -18,8 +18,8 @@ export const infoPages: Record<string, InfoPageContent> = {
   support: {
     title: 'Customer Support', form: true, intro: 'Most answers are a click away. If yours isn’t, send us a message.',
     sections: [
-      { heading: 'Where is my order?', text: 'Enter your order number on the tracking page to see which stage it has reached and when to expect it.', faq: true },
-      { heading: 'Can I change or cancel an order?', text: 'Yes, until it reaches the Processing stage. Send us the order number and what you would like to change.', faq: true },
+      { heading: 'Where is my order?', text: 'Enter your order number and the email you ordered with on the tracking page to see which stage it has reached and when to expect it.', faq: true },
+      { heading: 'Can I change or cancel an order?', text: 'You can cancel an order yourself until it has been paid, from the order page in your account. After that, send us the order number and what you would like to change.', faq: true },
       { heading: 'Something arrived damaged', text: 'Send us your order number and a description within 48 hours and we will arrange a replacement or refund.', faq: true },
     ],
   },
@@ -27,7 +27,7 @@ export const infoPages: Record<string, InfoPageContent> = {
     title: 'FAQs', intro: 'The things people ask most.',
     sections: [
       { heading: 'Which currency are prices in?', text: 'All prices are in US dollars, including delivery.', faq: true },
-      { heading: 'Which payment methods will you accept?', text: 'The checkout is designed for EcoCash, OneMoney, InnBucks, Visa, Mastercard, ZimSwitch and cash on delivery. None is connected in this prototype.', faq: true },
+      { heading: 'Which payment methods will you accept?', text: 'Bank transfer today: place your order, then pay quoting your payment reference. We hold your pieces while you pay. Card and mobile money payments are coming soon.', faq: true },
       { heading: 'Do you deliver outside Harare?', text: 'Yes. Our courier option reaches every city and town in the checkout list, usually within 2 to 4 working days.', faq: true },
       { heading: 'How do I find my size?', text: 'Open the size guide on any product page. If you are between sizes, take the larger one.', faq: true },
       { heading: 'Do I need an account to order?', text: 'No. An account saves your addresses and makes checkout faster, but you can order without one.', faq: true },
@@ -53,8 +53,8 @@ export const infoPages: Record<string, InfoPageContent> = {
   privacy: {
     title: 'Privacy Policy', intro: 'What this prototype does with your information, in plain words.',
     sections: [
-      { heading: 'What is stored', text: 'Your bag, wishlist, recent searches, simulated profile, addresses and orders are saved in this browser’s local storage. They are not sent to VEYRA.' },
-      { heading: 'What is not stored', text: 'Passwords are discarded as soon as you submit them. Card and mobile-wallet details are never requested.' },
+      { heading: 'What is stored', text: 'Your account, addresses, bag, wishlist and orders are stored securely by VEYRA so you can see them on any device. Recent searches stay in this browser.' },
+      { heading: 'What is not stored', text: 'Passwords are stored only as a one-way hash. Card and mobile-wallet details are never requested on this site.' },
       { heading: 'Third parties', text: 'Product photographs load from Unsplash, which receives the usual technical information any image request includes.' },
       { heading: 'Deleting your data', text: 'Use Clear data in your account settings, or clear this site’s storage in your browser.' },
     ],
@@ -63,7 +63,7 @@ export const infoPages: Record<string, InfoPageContent> = {
     title: 'Terms and Conditions', intro: 'The short version, for a prototype.',
     sections: [
       { heading: 'A demonstration', text: 'VEYRA is a frontend prototype. Products, brands, prices and stock levels are samples, and orders placed here are not fulfilled.' },
-      { heading: 'No payments', text: 'No payment provider is connected and no money is taken at any point.' },
+      { heading: 'Payment', text: 'Orders are paid by bank transfer and go ahead once VEYRA has confirmed the payment. Unpaid orders are cancelled when the payment time runs out.' },
       { heading: 'Photography', text: 'Images are by photographers on Unsplash, used under the Unsplash License.' },
     ],
   },

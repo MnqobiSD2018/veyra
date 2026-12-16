@@ -8,7 +8,21 @@ from apps.accounts.api.urls import account_urls, auth_urls
 from apps.catalogue.api.urls import catalogue_urls, manage_urls as catalogue_manage_urls
 from apps.core.views import api_not_found
 from apps.inventory.api.urls import manage_urls as inventory_manage_urls
+from apps.ledger import api as ledger_api
+from apps.orders.api import urls as orders_urls
+from apps.payments import api as payments_api
+from apps.shipping import api as shipping_api
+from rest_framework.routers import SimpleRouter
+
 from apps.pricing.api.urls import manage_urls as pricing_manage_urls, seller_urls as pricing_seller_urls
+
+# Staff finance and delivery settings, under /api/v1/manage/.
+staff_finance = SimpleRouter()
+staff_finance.register("payments", payments_api.ManagePaymentViewSet, basename="manage-payment")
+staff_finance.register("ledger", ledger_api.LedgerViewSet, basename="ledger")
+staff_finance.register("delivery/zones", shipping_api.ZoneViewSet, basename="delivery-zone")
+staff_finance.register("delivery/methods", shipping_api.MethodViewSet, basename="delivery-method")
+staff_finance.register("delivery/rates", shipping_api.RateViewSet, basename="delivery-rate")
 
 api_v1 = [
     path("", include("apps.core.urls")),
@@ -20,6 +34,12 @@ api_v1 = [
     path("manage/pricing/", include(pricing_manage_urls)),
     path("cart/", include("apps.cart.api.urls")),
     path("wishlist/", include("apps.wishlist.api.urls")),
+    path("checkout/", include(orders_urls.checkout_urls)),
+    path("orders/", include(orders_urls.order_urls)),
+    path("manage/orders/", include(orders_urls.manage_urls)),
+    path("manage/", include(staff_finance.urls)),
+    path("seller/", include(orders_urls.seller_urls)),
+    path("payments/webhooks/<slug:provider>/", payments_api.WebhookView.as_view(), name="payment-webhook"),
     path("seller/", include(pricing_seller_urls)),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

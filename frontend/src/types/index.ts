@@ -87,28 +87,6 @@ export interface User {
   dateJoined: string;
 }
 
-export type OrderStage = 'placed' | 'confirmed' | 'processing' | 'dispatched' | 'delivered';
-
-export interface OrderItem { productId: string; colour: string; size: string; quantity: number; unitPrice: number }
-
-export interface Order {
-  id: string;
-  placedAt: string;
-  stage: OrderStage;
-  /** ISO timestamps for each stage reached so far. */
-  timeline: Partial<Record<OrderStage, string>>;
-  items: OrderItem[];
-  subtotal: number;
-  deliveryFee: number;
-  total: number;
-  deliveryMethod: string;
-  paymentMethod: string;
-  customer: { fullName: string; email: string; phone: string };
-  address: { line1: string; suburb: string; city: string; instructions?: string };
-  estimated: string;
-  courier?: string;
-}
-
 export type SortKey = 'recommended' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling' | 'relevance';
 
 export interface Filters {

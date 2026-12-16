@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { Check } from 'lucide-react';
-import type { Order } from '@/types';
+import { stageTimes, type Order } from '@/services/orders';
 import { stageIndex, stages } from '@/data/orders';
 import { EASE } from '@/utils/motion';
 import { formatDate } from '@/utils/format';
@@ -11,6 +11,7 @@ export function OrderTimeline({ order }: { order: Order }) {
   const reduced = useReducedMotion();
   const current = stageIndex(order.stage);
   const progress = current / (stages.length - 1);
+  const times = stageTimes(order);
   const line = { initial: { scaleX: 0, scaleY: 0 }, transition: { duration: 1.3, ease: EASE, delay: 0.2 } };
   return (
     <div className="relative">
@@ -21,7 +22,7 @@ export function OrderTimeline({ order }: { order: Order }) {
         {stages.map((s, i) => {
           const done = i < current || order.stage === 'delivered';
           const now = i === current && !done;
-          const at = order.timeline[s.id];
+          const at = times[s.id];
           return (
             <li key={s.id} aria-current={now ? 'step' : undefined} className="flex gap-5 md:flex-col md:items-center md:text-center">
               <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.45, ease: EASE, delay: 0.25 + i * 0.16 }}

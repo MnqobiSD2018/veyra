@@ -4,10 +4,9 @@ import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, LoaderCircle } from 'lucide-react';
-import type { Order } from '@/types';
-import { cities, deliveryMethods, FREE_DELIVERY_FROM, paymentMethods, type DeliveryMethod } from '@/data/checkout';
-import { estimateDelivery, newOrderId, saveOrder } from '@/services/orders';
-import { gateway } from '@/services/payments';
+import { checkoutApi, type CheckoutOptions, type Quote } from '@/services/orders';
+import { ApiError } from '@/services/api';
+import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
@@ -25,7 +24,11 @@ import { cn } from '@/utils/cn';
 type Form = { firstName: string; lastName: string; email: string; phone: string; line1: string; suburb: string; city: string; instructions: string };
 type Errors = Partial<Record<keyof Form, string>>;
 
-const feeFor = (m: DeliveryMethod, subtotal: number) => (m.freeEligible && subtotal >= FREE_DELIVERY_FROM ? 0 : m.fee);
+type Method = CheckoutOptions['deliveryMethods'][number];
+/** A guide price for the method list; the quote from the server is what is charged. */
+const feeFor = (m: Method, subtotal: number) => (m.freeFrom !== null && subtotal >= m.freeFrom ? 0 : m.fee);
+/** Server field names → this form's fields. */
+const FIELD: Record<string, keyof Form> = { fullName: 'lastName', email: 'email', phone: 'phone', addressLine1: 'line1', suburb: 'suburb', city: 'city', instructions: 'instructions' };
 
 function validate(f: Form, collect: boolean): Errors {
   const e: Errors = {};
@@ -42,7 +45,8 @@ function validate(f: Form, collect: boolean): Errors {
 export default function CheckoutPage() {
   useTitle('Checkout');
   const navigate = useNavigate();
-  const { lines, subtotal, clear, loading: bagLoading } = useCart();
+  const { lines, subtotal, refresh, loading: bagLoading } = useCart();
+  const { data: options, error: optionsError, retry } = useApi(checkoutApi.options, []);
   const { user, addresses } = useAuth();
   const { toast } = useToast();
   const saved = addresses.find((a) => a.isDefault) ?? addresses[0];
@@ -66,50 +70,64 @@ export default function CheckoutPage() {
   }, [user, saved]);
   const [attempted, setAttempted] = useState(false);
   const [deliveryId, setDeliveryId] = useState('standard');
-  const [paymentId, setPaymentId] = useState(paymentMethods[0].id);
+  const [paymentId, setPaymentId] = useState('');
   const [placing, setPlacing] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [serverErrors, setServerErrors] = useState<Errors>({});
 
-  const available = (m: DeliveryMethod) => !m.cities || !form.city || m.cities.includes(form.city);
-  const delivery = deliveryMethods.find((m) => m.id === deliveryId && available(m)) ?? deliveryMethods[0];
-  const collect = delivery.id === 'collect';
-  const fee = feeFor(delivery, subtotal);
-  const total = subtotal + fee;
-  const errors = useMemo(() => (attempted ? validate(form, collect) : {}), [attempted, form, collect]);
+  const methods = options?.deliveryMethods ?? [];
+  const available = (m: Method) => !m.cities || !form.city || m.cities.includes(form.city);
+  const delivery = methods.find((m) => m.code === deliveryId && available(m)) ?? methods.find(available);
+  const collect = !!delivery?.collection;
+  const payment = options?.paymentMethods.find((m) => m.code === paymentId) ?? options?.paymentMethods[0];
+
+  // The totals come from the server, worked out from the bag it holds. Asked again whenever the bag, city or method changes.
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const bagKey = lines.map((l) => `${l.key}:${l.quantity}:${l.unitPrice}`).join(',');
+  useEffect(() => {
+    if (!form.city || !delivery || !lines.length) { setQuote(null); return; }
+    let live = true;
+    const t = setTimeout(() => checkoutApi.quote(form.city, delivery.code).then((q) => { if (live) setQuote(q); }, () => { if (live) setQuote(null); }), 150);
+    return () => { live = false; clearTimeout(t); };
+  }, [form.city, delivery?.code, bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fee = quote ? quote.deliveryTotal : null;
+  const total = quote ? quote.total : subtotal;
+  const errors = useMemo(() => ({ ...(attempted ? validate(form, collect) : {}), ...serverErrors }), [attempted, form, collect, serverErrors]);
 
   if (!lines.length && !placed.current) return bagLoading ? <LoadingSkeleton /> : <Navigate to="/cart" replace />;
+  if (optionsError) return <div className="shell py-24"><p role="alert">We couldn’t load checkout. <button type="button" className="link-drawn" onClick={retry}>Try again</button></p></div>;
+  if (!options || !delivery) return <LoadingSkeleton />;
 
-  const bind = (name: keyof Form) => ({ name, value: form[name], error: errors[name], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [name]: e.target.value })) });
+  const bind = (name: keyof Form) => ({ name, value: form[name], error: errors[name], onChange: (e: { target: { value: string } }) => { setForm((f) => ({ ...f, [name]: e.target.value })); setServerErrors((x) => ({ ...x, [name]: undefined })); } });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (placing) return;
     setAttempted(true);
     if (Object.keys(validate(form, collect)).length) return focusFirstError(formRef.current!);
+    if (!quote || !payment) return toast('Choose your city to see the delivery cost first.');
     setPlacing(true);
-    const id = newOrderId();
-    const payment = paymentMethods.find((m) => m.id === paymentId)!;
-    const result = await gateway.pay({ methodId: payment.id, amount: total, currency: 'USD', reference: id });
-    if (result.status === 'failed') {
+    try {
+      const { order } = await checkoutApi.place({
+        email: form.email.trim(), fullName: `${form.firstName.trim()} ${form.lastName.trim()}`, phone: form.phone.trim(),
+        addressLine1: collect ? '' : form.line1.trim(), suburb: collect ? '' : form.suburb.trim(), city: form.city,
+        instructions: collect ? '' : form.instructions.trim(), deliveryMethod: delivery.code, paymentMethod: payment.code,
+        expectedTotal: quote.total,
+      });
+      placed.current = true;
+      navigate(`/order-confirmation/${order.number}`, { replace: true });
+      refresh(); // the server emptied the bag
+    } catch (err) {
       setPlacing(false);
-      return toast(result.message ?? 'The payment did not go through. Nothing was charged.');
+      if (!(err instanceof ApiError)) return toast('We couldn’t place your order. Please try again.');
+      const mapped = Object.fromEntries(Object.entries(err.fields).flatMap(([k, v]) => (FIELD[k] ? [[FIELD[k], v[0]]] : [])));
+      if (Object.keys(mapped).length) { setServerErrors(mapped); requestAnimationFrame(() => focusFirstError(formRef.current!)); }
+      else toast(err.message);
+      if (err.status === 409) { setQuote(null); refresh(); } // the bag or prices changed: show the shopper what changed
     }
-    const now = new Date().toISOString();
-    const order: Order = {
-      id, placedAt: now, stage: 'placed', timeline: { placed: now },
-      items: lines.map((l) => ({ productId: l.productId, colour: l.colour, size: l.size, quantity: l.quantity, unitPrice: l.unitPrice })),
-      subtotal, deliveryFee: fee, total, deliveryMethod: delivery.name, paymentMethod: payment.name,
-      customer: { fullName: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim(), phone: form.phone.trim() },
-      address: { line1: collect ? 'Collection point' : form.line1.trim(), suburb: collect ? '' : form.suburb.trim(), city: form.city, instructions: form.instructions.trim() || undefined },
-      estimated: estimateDelivery(delivery.days[1]),
-    };
-    saveOrder(order);
-    placed.current = true;
-    navigate(`/order-confirmation/${id}`, { replace: true });
-    clear();
   };
 
-  const summary = <Summary fee={fee} total={total} />;
+  const summary = <Summary fee={fee} total={total} parts={quote?.parts} />;
 
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -125,7 +143,7 @@ export default function CheckoutPage() {
       <div className="px-[clamp(1rem,4vw,3.5rem)] pt-8 pb-20 lg:pt-14 lg:pr-16 xl:pr-24">
         <form ref={formRef} onSubmit={submit} noValidate className="mx-auto max-w-xl lg:mr-0">
           <h1 className="display text-[clamp(2.4rem,5vw,4rem)]">Checkout</h1>
-          <p className="mt-3 border-l-2 border-champagne pl-4 text-sm text-soft">This is a demonstration checkout. No payment provider is connected, so no money will be taken and nothing will be shipped.</p>
+          <p className="mt-3 border-l-2 border-champagne pl-4 text-sm text-soft">We hold your pieces while you pay. Your order goes ahead once we have confirmed your payment.</p>
 
           <Section title="Your details">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -140,7 +158,7 @@ export default function CheckoutPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Select label="City or town" autoComplete="address-level2" className="sm:col-span-2" {...bind('city')}>
                 <option value="" disabled>Choose a city or town</option>
-                {cities.map((c) => <option key={c}>{c}</option>)}
+                {options.cities.map((c) => <option key={c}>{c}</option>)}
               </Select>
               {!collect && <>
                 <Field label="Street address" autoComplete="address-line1" className="sm:col-span-2" {...bind('line1')} />
@@ -152,23 +170,23 @@ export default function CheckoutPage() {
 
           <Section title="Delivery method">
             <div role="radiogroup" aria-label="Delivery method" className="space-y-2.5">
-              {deliveryMethods.map((m) => {
+              {methods.map((m) => {
                 const ok = available(m);
                 const cost = feeFor(m, subtotal);
-                return <ChoiceCard key={m.id} name="delivery" value={m.id} checked={delivery.id === m.id} onChange={() => setDeliveryId(m.id)} disabled={!ok} title={m.name} detail={ok ? m.detail : `Not available in ${form.city}`} aside={ok && (cost ? money(cost) : 'Free')} />;
+                return <ChoiceCard key={m.code} name="delivery" value={m.code} checked={delivery.code === m.code} onChange={() => setDeliveryId(m.code)} disabled={!ok} title={m.name} detail={ok ? m.detail : `Not available in ${form.city}`} aside={ok && (cost ? money(cost) : 'Free')} />;
               })}
             </div>
           </Section>
 
           <Section title="Payment method">
             <div role="radiogroup" aria-label="Payment method" className="space-y-2.5">
-              {paymentMethods.map((m) => <ChoiceCard key={m.id} name="payment" value={m.id} checked={paymentId === m.id} onChange={() => setPaymentId(m.id)} title={m.name} detail={m.detail} />)}
+              {options.paymentMethods.map((m) => <ChoiceCard key={m.code} name="payment" value={m.code} checked={payment?.code === m.code} onChange={() => setPaymentId(m.code)} title={m.name} detail={m.detail} />)}
             </div>
-            <p className="mt-3 text-sm text-soft">These are placeholders. We will never ask for card or wallet details on this page.</p>
+            <p className="mt-3 text-sm text-soft">Card and mobile money payments are coming soon. We will never ask for card or wallet details on this page.</p>
           </Section>
 
           <Button type="submit" disabled={placing} className="mt-10 min-h-14 w-full disabled:bg-ink disabled:text-paper">
-            {placing ? <><LoaderCircle size={17} strokeWidth={1.6} className="animate-spin" />Placing your order</> : <>Place order, {money(total)}</>}
+            {placing ? <><LoaderCircle size={17} strokeWidth={1.6} className="animate-spin" />Placing your order</> : quote ? <>Place order, {money(total)}</> : <>Place order</>}
           </Button>
         </form>
       </div>
@@ -184,7 +202,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="mt-10"><h2 className="display mb-5 text-2xl">{title}</h2>{children}</section>;
 }
 
-function Summary({ fee, total }: { fee: number; total: number }) {
+function Summary({ fee, total, parts }: { fee: number | null; total: number; parts?: Quote['parts'] }) {
   const { lines, subtotal } = useCart();
   return (
     <>
@@ -199,7 +217,13 @@ function Summary({ fee, total }: { fee: number; total: number }) {
       </ul>
       <dl className="mt-6 space-y-2 border-t border-champagne/60 pt-5">
         <div className="flex justify-between text-soft"><dt>Subtotal</dt><dd className="tabular-nums">{money(subtotal)}</dd></div>
-        <div className="flex justify-between text-soft"><dt>Delivery</dt><dd>{fee ? <Ticker value={money(fee)} /> : 'Free'}</dd></div>
+        <div className="flex justify-between text-soft"><dt>Delivery{parts && parts.length > 1 && `, ${parts.length} shipments`}</dt><dd>{fee === null ? 'Choose a city' : fee ? <Ticker value={money(fee)} /> : 'Free'}</dd></div>
+        {parts && parts.length > 1 && (
+          <div className="space-y-1 pl-3 text-sm text-soft">
+            {parts.map((p) => <div key={p.sellerName} className="flex justify-between"><span>From {p.sellerName}</span><span className="tabular-nums">{p.deliveryFee ? money(p.deliveryFee) : 'Free'}</span></div>)}
+            <p className="pt-1">Pieces from different sellers arrive separately.</p>
+          </div>
+        )}
         <div className="flex items-baseline justify-between pt-3"><dt className="font-medium">Total <span className="font-normal text-soft">USD</span></dt><dd><Ticker value={money(total)} className="display text-3xl" /></dd></div>
       </dl>
     </>

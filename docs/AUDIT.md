@@ -31,9 +31,9 @@ React 19, TypeScript 7, Vite 8, Tailwind CSS v4 (tokens live in `index.css`), Re
 | ~~Product catalogue is mock data (`data/products.ts`)~~ Replaced by the catalogue API | `services/catalogue.ts` | Step 3 ✓ |
 | ~~One stock number per product~~ Stock per variant from the shared inventory ledger | `apps/inventory` | Steps 3 and 4 ✓ |
 | ~~Bag and wishlist kept only in `localStorage`~~ Kept on the server | `apps/cart`, `apps/wishlist` | Step 6 ✓ |
-| Orders saved locally; sample orders mixed in | `services/orders.ts`, `data/orders.ts` | Step 7 |
-| Payment always returns `simulated` | `services/payments.ts` | Step 7 |
-| Delivery zones and fees hard-coded | `data/checkout.ts` | Step 7 |
+| ~~Orders saved locally; sample orders mixed in~~ Orders on the server | `apps/orders` | Step 7 ✓ |
+| ~~Payment always returns `simulated`~~ Bank transfer verified by finance; Paynow pending keys | `apps/payments` | Step 7 ✓ |
+| ~~Delivery zones and fees hard-coded~~ Staff-editable zones, methods and rates | `apps/shipping` | Step 7 ✓ |
 | Info pages and homepage text hard-coded | `data/info.ts`, `pages/Home/*` | Step 12 |
 
 The mock pieces were deliberately kept behind `services/*`. In each later step the service is switched to the API and the pages mostly stay the same.
@@ -45,5 +45,5 @@ Sellers, a seller dashboard, POS, admin dashboard, multi-vendor orders, image pr
 ## Known gaps to handle along the way
 
 - ~~`Product.stock` is one number per product.~~ Fixed: variants in Step 3, shared inventory records and ledger in Step 4.
-- Checkout trusts prices calculated in the browser. From Step 7 the backend will recalculate every price.
-- Order IDs are random numbers made in the browser. From Step 7 the server will create them.
+- ~~Checkout trusts prices calculated in the browser.~~ Fixed in Step 7: the server prices every order.
+- ~~Order IDs are random numbers made in the browser.~~ Fixed in Step 7: the server creates them.

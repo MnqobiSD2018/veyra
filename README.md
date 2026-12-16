@@ -104,13 +104,24 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - Changes to a bag need the CSRF token, for guests as well as signed-in shoppers.
 - `manage.py clear_old_guest_bags` (default: untouched for 30 days) removes abandoned guest bags and wishlists; customers' own are kept. Run it daily.
 
+## Checkout, orders and payments
+
+- Checkout happens on the server in one transaction (`POST /api/v1/checkout/`). The server re-checks the bag, prices every line from the approved price, holds the stock and works out delivery for each seller. If anything changed since the shopper last looked, including the total they were shown (`expected_total`), nothing is ordered and they are asked to check their bag. `GET /checkout/options/` and `POST /checkout/quote/` give the choices and totals.
+- One order has a shipment (suborder) per seller, each with its own delivery fee, status and tracking. Every line keeps a permanent copy of the prices and product details at the time of purchase.
+- Payment: **bank transfer** works today. The customer gets a payment reference; finance staff confirm the money once it has arrived (`/api/v1/manage/payments/{id}/confirm/`, exact amount, date and bank reference). Set `BANK_TRANSFER_BANK`, `BANK_TRANSFER_ACCOUNT_NAME`, `BANK_TRANSFER_ACCOUNT_NUMBER` and `BANK_TRANSFER_BRANCH` to show VEYRA's account; while they are empty customers are told the details will be emailed. `BANK_TRANSFER_HOURS` (default 48) is how long stock is held.
+- **Paynow (cards, EcoCash, OneMoney) is not integrated.** It is registered as a provider but switched off until VEYRA has merchant keys and it has been built and tested in Paynow's test mode. Checkout only offers methods that work.
+- Payment notifications arrive at `/api/v1/payments/webhooks/{provider}/`. Each is authenticated by its provider, recorded once (a repeat is ignored) and checked with the provider before an order counts as paid.
+- An order is paid only when its payment is verified. Then the held stock leaves for good, the sellers' shipments open, and the ledger records the money: cash in, owed to each seller, VEYRA's markup and delivery fees. The ledger can't be edited; corrections are reversing entries. Staff: `/api/v1/manage/ledger/` and `ledger/balances/`.
+- Unpaid orders can be cancelled by the customer, and expire when the payment time runs out: run `manage.py expire_unpaid_orders` every few minutes (with `release_expired_reservations`).
+- Customers see their orders at `/api/v1/orders/`; anyone can track one with its number and email (`/orders/track/`, rate-limited). Staff manage orders at `/api/v1/manage/orders/` (accept, dispatch with tracking, deliver, per shipment) and delivery settings at `/api/v1/manage/delivery/`. Sellers see only their own shipments at `/api/v1/seller/orders/`.
+
 ## What is still simulated
 
 The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.
 
 | Feature | Today | Real version in |
 | --- | --- | --- |
-| Orders and payments | Saved in the browser; nothing is charged | Step 7 |
+| Card and mobile money (Paynow) | Not offered; bank transfer only | When merchant keys are available |
 | Newsletter and contact forms | Nothing is sent | Step 12 |
 
 ## Before launch
