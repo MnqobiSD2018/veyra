@@ -1,4 +1,4 @@
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -14,8 +14,9 @@ from apps.accounts.roles import Capability
 from apps.core.pagination import StandardPagination
 
 from .. import services
-from ..models import Category, Collection, Product, ProductStatus, SizeChart
-from .serializers import (CategorySerializer, CollectionSerializer, ManagedProductSerializer, ProductCardSerializer,
+from ..models import Category, Collection, CollectionItem, Product, ProductStatus, SizeChart
+from .serializers import (CategorySerializer, CollectionSerializer, ManageCollectionSerializer, ManagedProductDetailSerializer,
+                          ManagedProductSerializer, ProductCardSerializer,
                           ProductDetailSerializer, SizeChartSerializer, TransitionSerializer)
 
 
@@ -177,27 +178,79 @@ class ManageSizeChartViewSet(viewsets.ModelViewSet):
     filter_backends = []
 
 
-class ManageProductViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """The review queue: every product in every status, and the actions that move it along."""
+class ManageProductViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """The review queue: every product in every status, and the actions that move it along. Staff can also feature a
+    product or mark it new or a best seller (PATCH); everything else about a listing is the seller's to change."""
 
     permission_classes = [HasCapability(Capability.PRODUCTS_MODERATE)]
-    serializer_class = ManagedProductSerializer
     filter_backends = []
+    http_method_names = ["get", "patch", "post"]
+
+    def get_serializer_class(self):
+        return ManagedProductSerializer if self.action == "list" else ManagedProductDetailSerializer
+
+    @extend_schema(parameters=[OpenApiParameter("status", str), OpenApiParameter("q", str), OpenApiParameter("seller", int),
+                               OpenApiParameter("flag", str, enum=["featured", "new", "best_seller"])])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
-        qs = Product.objects.select_related("brand", "category", "seller").order_by("submitted_at", "id")
-        status = self.request.query_params.get("status")
+        qs = Product.objects.select_related("brand", "category", "seller__seller_profile", "pricing").prefetch_related(
+            "colours__variants", "measurements")
+        p = self.request.query_params
+        status = p.get("status")
         if status:
             if status not in ProductStatus.values:
                 raise Http404
             qs = qs.filter(status=status)
-        return qs
+        if q := p.get("q", "").strip():
+            qs = qs.filter(Q(name__icontains=q) | Q(style_code__iexact=q) | Q(seller__seller_profile__store_name__icontains=q)
+                           | Q(brand__name__icontains=q))
+        if p.get("seller", "").isdigit():
+            qs = qs.filter(seller_id=p["seller"])
+        if flag := {"featured": "is_featured", "new": "is_new", "best_seller": "is_best_seller"}.get(p.get("flag", "")):
+            qs = qs.filter(**{flag: True})
+        # Oldest submissions first while reviewing; otherwise the newest.
+        return qs.order_by("submitted_at", "id") if status == ProductStatus.PENDING else qs.order_by("-updated_at", "-id")
 
     @extend_schema(request=TransitionSerializer, responses=ManagedProductSerializer,
-                   parameters=[OpenApiParameter("action_name", str, OpenApiParameter.PATH, enum=list(services.TRANSITIONS))])
+                   parameters=[OpenApiParameter("action_name", str, OpenApiParameter.PATH, enum=[*services.TRANSITIONS])])
     @action(detail=True, methods=["post"], url_path=r"(?P<action_name>[a-z_]+)")
     def transition(self, request, pk=None, action_name=None):
         body = TransitionSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         product = services.transition(self.get_object(), action_name, request.user, body.validated_data.get("note", ""))
-        return Response(ManagedProductSerializer(product).data)
+        return Response(ManagedProductDetailSerializer(product).data)
+
+
+class CollectionItemSerializer(serializers.Serializer):
+    product = serializers.IntegerField()
+
+
+class ManageCollectionViewSet(viewsets.ModelViewSet):
+    """Curated collections (Part 11): staff create them, order them and choose their products."""
+
+    permission_classes = [HasCapability(Capability.PRODUCTS_MODERATE)]
+    serializer_class = ManageCollectionSerializer
+    queryset = Collection.objects.all()
+    filter_backends = []
+    pagination_class = None
+
+    @extend_schema(request=CollectionItemSerializer, responses=ManageCollectionSerializer)
+    @action(detail=True, methods=["post"])
+    def items(self, request, pk=None):
+        collection = self.get_object()
+        body = CollectionItemSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        product = get_object_or_404(Product, pk=body.validated_data["product"])
+        if not collection.items.filter(product=product).exists():
+            last = collection.items.order_by("-position").values_list("position", flat=True).first() or 0
+            CollectionItem.objects.create(collection=collection, product=product, position=last + 1)
+        return Response(self.get_serializer(collection).data)
+
+    @extend_schema(request=None, responses=ManageCollectionSerializer, parameters=[OpenApiParameter("product", int, OpenApiParameter.PATH)])
+    @action(detail=True, methods=["post"], url_path=r"items/(?P<product>\d+)/remove")
+    def remove_item(self, request, pk=None, product=None):
+        collection = self.get_object()
+        collection.items.filter(product_id=product).delete()
+        return Response(self.get_serializer(collection).data)

@@ -60,6 +60,43 @@ const NewTicketPage = lazy(() => support().then((m) => ({ default: m.NewTicketPa
 const TicketPage = lazy(() => support().then((m) => ({ default: m.TicketPage })));
 const GuestTicketPage = lazy(() => support());
 const NewsletterPage = lazy(() => import('@/pages/Info/NewsletterPage'));
+/** The staff dashboard (Step 14): its own frame, one chunk per group of pages. */
+const AdminLayout = lazy(() => import('@/pages/Admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
+const AdminOverview = lazy(() => import('@/pages/Admin/OverviewPage'));
+const AdminSellers = lazy(() => import('@/pages/Admin/SellersPage'));
+const products = () => import('@/pages/Admin/ProductsPages');
+const AdminProducts = lazy(products);
+const AdminCollections = lazy(() => products().then((m) => ({ default: m.CollectionsPage })));
+const AdminReviews = lazy(() => products().then((m) => ({ default: m.ReviewsPage })));
+const AdminImages = lazy(() => products().then((m) => ({ default: m.ImagesPage })));
+const AdminPricing = lazy(() => products().then((m) => ({ default: m.PricingPage })));
+const orders = () => import('@/pages/Admin/OrdersPages');
+const AdminOrders = lazy(orders);
+const AdminFulfilment = lazy(() => orders().then((m) => ({ default: m.FulfilmentPage })));
+const finance = () => import('@/pages/Admin/FinancePages');
+const AdminFinance = lazy(finance);
+const AdminPayments = lazy(() => finance().then((m) => ({ default: m.PaymentsPage })));
+const AdminSettlements = lazy(() => finance().then((m) => ({ default: m.SettlementsPage })));
+const AdminPayouts = lazy(() => finance().then((m) => ({ default: m.PayoutsPage })));
+const AdminPayoutAccounts = lazy(() => finance().then((m) => ({ default: m.PayoutAccountsPage })));
+const AdminRefunds = lazy(() => finance().then((m) => ({ default: m.RefundsPage })));
+const AdminLedger = lazy(() => finance().then((m) => ({ default: m.LedgerPage })));
+const people = () => import('@/pages/Admin/PeoplePages');
+const AdminCustomers = lazy(people);
+const AdminStaff = lazy(() => people().then((m) => ({ default: m.StaffPage })));
+const marketing = () => import('@/pages/Admin/MarketingPages');
+const AdminPromotions = lazy(marketing);
+const AdminDeals = lazy(() => marketing().then((m) => ({ default: m.DealsPage })));
+const AdminContent = lazy(() => marketing().then((m) => ({ default: m.ContentPage })));
+const ops = () => import('@/pages/Admin/OperationsPages');
+const AdminCategories = lazy(ops);
+const AdminInventory = lazy(() => ops().then((m) => ({ default: m.InventoryPage })));
+const AdminSupport = lazy(() => ops().then((m) => ({ default: m.SupportPage })));
+const AdminDisputes = lazy(() => ops().then((m) => ({ default: m.DisputesPage })));
+const AdminReports = lazy(() => ops().then((m) => ({ default: m.ReportsPage })));
+const AdminSettings = lazy(() => ops().then((m) => ({ default: m.SettingsPage })));
+const AdminAudit = lazy(() => ops().then((m) => ({ default: m.AuditPage })));
+
 /** Seller-area pages share the till's frame. */
 const SellerPanel = ({ children }: { children: React.ReactNode }) => <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">{children}</div>;
 
@@ -67,6 +104,44 @@ const SellerPanel = ({ children }: { children: React.ReactNode }) => <div classN
 const Shell = () => <UIProvider><FlightProvider><Layout /></FlightProvider></UIProvider>;
 
 export const router = createBrowserRouter([
+  {
+    path: '/admin',
+    element: <Suspense fallback={null}><AdminLayout /></Suspense>,
+    errorElement: <ErrorPage />,
+    children: [
+      { index: true, element: null },
+      { path: 'overview', element: <AdminOverview /> },
+      { path: 'sellers', element: <AdminSellers /> },
+      { path: 'products', element: <AdminProducts /> },
+      { path: 'products/collections', element: <AdminCollections /> },
+      { path: 'products/reviews', element: <AdminReviews /> },
+      { path: 'pricing', element: <AdminPricing /> },
+      { path: 'images', element: <AdminImages /> },
+      { path: 'orders', element: <AdminOrders /> },
+      { path: 'fulfilment', element: <AdminFulfilment /> },
+      { path: 'finance', element: <AdminFinance /> },
+      { path: 'finance/payments', element: <AdminPayments /> },
+      { path: 'finance/settlements', element: <AdminSettlements /> },
+      { path: 'finance/payouts', element: <AdminPayouts /> },
+      { path: 'finance/accounts', element: <AdminPayoutAccounts /> },
+      { path: 'finance/refunds', element: <AdminRefunds /> },
+      { path: 'finance/ledger', element: <AdminLedger /> },
+      { path: 'customers', element: <AdminCustomers /> },
+      { path: 'promotions', element: <AdminPromotions /> },
+      { path: 'deals', element: <AdminDeals /> },
+      { path: 'categories', element: <AdminCategories /> },
+      { path: 'inventory', element: <AdminInventory /> },
+      { path: 'support', element: <AdminSupport /> },
+      { path: 'support/disputes', element: <AdminDisputes /> },
+      { path: 'reports', element: <AdminReports /> },
+      { path: 'content', element: <AdminContent /> },
+      { path: 'staff', element: <AdminStaff /> },
+      { path: 'settings', element: <AdminSettings /> },
+      { path: 'audit', element: <AdminAudit /> },
+      { path: 'notifications', element: <Notifications /> },
+      { path: '*', element: <ErrorPage /> },
+    ],
+  },
   {
     // The seller's till: its own frame, outside the storefront's header and footer.
     path: '/seller',

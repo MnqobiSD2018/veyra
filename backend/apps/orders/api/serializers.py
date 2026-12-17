@@ -224,7 +224,7 @@ class StaffLineSerializer(CustomerLineSerializer):
     markup_total = money()
 
     class Meta(CustomerLineSerializer.Meta):
-        fields = CustomerLineSerializer.Meta.fields + ["sku", "unit_supplier_price", "unit_markup", "seller_payable", "markup_total"]
+        fields = CustomerLineSerializer.Meta.fields + ["id", "sku", "unit_supplier_price", "unit_markup", "seller_payable", "markup_total"]
 
 
 class StaffShipmentSerializer(ShipmentSerializer):

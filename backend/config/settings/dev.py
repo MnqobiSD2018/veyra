@@ -11,3 +11,7 @@ ALLOWED_HOSTS = [*ALLOWED_HOSTS, ".localhost"]
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # No separate worker needed while developing: background tasks run straight after each request.
 TASKS_RUN_INLINE = env.bool("TASKS_RUN_INLINE", default=True)
+
+# runserver starts a thread per request, and each thread would keep its own connection open for
+# CONN_MAX_AGE seconds: a busy dashboard soon uses up PostgreSQL's connection slots. Close after each request.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DATABASE_CONN_MAX_AGE", default=0)  # noqa: F405

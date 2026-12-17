@@ -45,6 +45,7 @@ CATEGORIES: dict[str, Category] = {c.code: c for c in [
 #: kind -> category
 KINDS: dict[str, str] = {
     "account.welcome": "account", "account.verify_email": "account", "account.password_reset": "account",
+    "account.staff_invite": "account", "account.restricted": "account", "account.restored": "account",
     "order.placed": "orders", "order.paid": "orders", "order.cancelled": "orders", "order.expired": "orders",
     "order.refund": "orders", "order.payment_failed": "orders", "order.dispatched": "delivery", "order.ready": "delivery", "order.delivered": "delivery",
     "order.delivery_failed": "delivery",

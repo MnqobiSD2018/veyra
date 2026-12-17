@@ -217,10 +217,18 @@ class ManagedProductSerializer(serializers.ModelSerializer):
     pricing_status = serializers.SerializerMethodField(help_text="Pricing is reviewed apart from the product: awaiting, approved or suspended.")
     actions = serializers.SerializerMethodField()
 
+    store = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
-        fields = ["id", "style_code", "slug", "name", "brand", "category", "seller", "price", "pricing_status", "status", "submitted_at",
-                  "reviewed_at", "review_note", "published_at", "is_seed", "actions"]
+        fields = ["id", "style_code", "slug", "name", "brand", "category", "seller", "store", "price", "pricing_status", "status",
+                  "submitted_at", "reviewed_at", "review_note", "published_at", "is_seed", "is_featured", "is_new", "is_best_seller",
+                  "actions"]
+        read_only_fields = [f for f in fields if f not in ("is_featured", "is_new", "is_best_seller")]
+
+    def get_store(self, p) -> str:
+        profile = getattr(p.seller, "seller_profile", None) if p.seller_id else None
+        return profile.store_name if profile else ("VEYRA" if not p.seller_id else p.seller.email)
 
     def get_pricing_status(self, p) -> str:
         pricing = getattr(p, "pricing", None)  # a missing one raises a subclass of AttributeError
@@ -228,6 +236,45 @@ class ManagedProductSerializer(serializers.ModelSerializer):
 
     def get_actions(self, p) -> list[str]:
         return allowed_actions(p)
+
+
+class ManagedProductDetailSerializer(ManagedProductSerializer):
+    """Everything a moderator needs to judge a listing: the text, colours, sizes, measurements and shipping details."""
+
+    colours = serializers.SerializerMethodField()
+    department = serializers.CharField(read_only=True)
+    missing = serializers.SerializerMethodField()
+
+    measurements = serializers.SerializerMethodField()
+
+    class Meta(ManagedProductSerializer.Meta):
+        fields = ManagedProductSerializer.Meta.fields + [
+            "department", "product_type", "description", "material", "tags", "measurement_unit", "weight_g", "package_length_cm",
+            "package_width_cm", "package_height_cm", "dispatch_days", "fulfilment_note", "colours", "missing", "measurements"]
+        read_only_fields = [f for f in fields if f not in ("is_featured", "is_new", "is_best_seller")]
+
+    def get_colours(self, p) -> list[dict]:
+        return [{"name": c.name, "hex": c.hex, "sizes": [v.size for v in c.variants.all()]} for c in p.colours.all()]
+
+    def get_measurements(self, p) -> list[dict]:
+        return [{"size": m.size, "name": m.name, "value_cm": str(m.value_cm)} for m in p.measurements.all()]
+
+    def get_missing(self, p) -> list[str]:
+        from ..services import missing_for_review
+        return missing_for_review(p) if p.status in ("draft", "pending", "rejected") else []
+
+
+class ManageCollectionSerializer(serializers.ModelSerializer):
+    products = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Collection
+        fields = ["id", "slug", "title", "intro", "photo_id", "focus", "is_listed", "position", "products"]
+        read_only_fields = ["id", "products"]
+
+    def get_products(self, c) -> list[dict]:
+        return [{"id": i.product_id, "name": i.product.name, "style_code": i.product.style_code, "status": i.product.status}
+                for i in c.items.select_related("product")]
 
 
 class TransitionSerializer(serializers.Serializer):

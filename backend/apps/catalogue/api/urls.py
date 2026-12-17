@@ -10,6 +10,7 @@ manage = SimpleRouter()
 manage.register("categories", views.ManageCategoryViewSet, basename="manage-category")
 manage.register("size-charts", views.ManageSizeChartViewSet, basename="manage-size-chart")
 manage.register("products", views.ManageProductViewSet, basename="manage-product")
+manage.register("collections", views.ManageCollectionViewSet, basename="manage-collection")
 
 catalogue_urls = [
     path("products/", views.ProductListView.as_view(), name="product-list"),

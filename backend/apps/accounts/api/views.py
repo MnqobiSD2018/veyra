@@ -18,10 +18,13 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.audit import services as audit
+from apps.audit.models import Category as AuditCategory
 from apps.notifications import alerts
 
 from .. import emails, services
 from ..models import Address
+from ..roles import AccountType
 from ..tokens import decode_uid, email_verification_token, password_reset_token
 from .serializers import (
     AddressSerializer,
@@ -130,13 +133,20 @@ class LoginView(_Throttled):
             candidate = User.objects.filter(email__iexact=email, is_active=False).first()
             if candidate and candidate.check_password(password):
                 security_log.warning("login refused (suspended) user=%s", candidate.pk)
+                audit.record(None, "auth.login_suspended", f"Suspended account {candidate.email} tried to sign in",
+                             category=AuditCategory.SECURITY, target_type="user", target_id=candidate.pk, request=request,
+                             actor_email=candidate.email)
                 alerts.security("A suspended account tried to sign in", f"{candidate.email} signed in with the right password "
                                 "but the account is suspended, so it was refused.", key=f"suspended:{candidate.pk}")
                 raise services.AccountSuspended()
             security_log.warning("login failed email=%s", email)
+            audit.record(None, "auth.login_failed", f"Wrong password for {email}", category=AuditCategory.SECURITY,
+                         target_type="email", target_id=email[:60], request=request, actor_email=email)
             alerts.failed_login(email)
             raise exceptions.AuthenticationFailed("That email and password don't match an account.", code="invalid_credentials")
         _start_session(request, user, s.validated_data["remember"])
+        if user.account_type == AccountType.STAFF:
+            audit.record(user, "auth.login", "Signed in", category=AuditCategory.SECURITY, target_type="user", target_id=user.pk, request=request)
         return Response(_envelope(user))
 
 
@@ -163,6 +173,9 @@ class GoogleLoginView(_Throttled):
         user, created = services.user_from_google(info)
         _start_session(request, user, remember=True)
         security_log.info("google %s user=%s", "register" if created else "login", user.pk)
+        if user.account_type == AccountType.STAFF:
+            audit.record(user, "auth.login", "Signed in with Google", category=AuditCategory.SECURITY, target_type="user",
+                         target_id=user.pk, request=request)
         if created:
             emails.send_welcome(user)
         return Response(_envelope(user), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
@@ -178,6 +191,9 @@ class PasswordChangeView(APIView):
         request.user.save(update_fields=["password"])
         update_session_auth_hash(request, request.user)  # stay signed in here; other devices are signed out
         security_log.info("password changed user=%s", request.user.pk)
+        if request.user.account_type == AccountType.STAFF:
+            audit.record(request.user, "auth.password_change", "Changed their password", category=AuditCategory.SECURITY,
+                         target_type="user", target_id=request.user.pk, request=request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -227,6 +243,9 @@ class PasswordResetConfirmView(_Throttled):
         user.save(update_fields=["password"])  # invalidates this link and every existing session
         user.mark_email_verified()  # opening the emailed link proves they own the address
         security_log.info("password reset completed user=%s", user.pk)
+        if user.account_type == AccountType.STAFF:
+            audit.record(user, "auth.password_reset", "Set a new password from an emailed link", category=AuditCategory.SECURITY,
+                         target_type="user", target_id=user.pk, request=request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

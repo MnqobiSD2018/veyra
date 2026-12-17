@@ -22,7 +22,8 @@ export function AccountLayout() {
   if (!ready) return <div className="shell pt-8 pb-24 lg:pt-14" aria-busy="true"><div className="skeleton h-16 max-w-md" /><div className="skeleton mt-12 h-64" /></div>;
   // While this page animates out it can already see the next location; only redirect from account pages.
   if (!user) return pathname.startsWith('/account') ? <Navigate to="/login" replace state={{ from: pathname }} /> : null;
-  const nav = user.store ? [...links, { to: '/seller/pos', label: 'Store till' }] : links;
+  const nav = [...links, ...(user.store ? [{ to: '/seller/pos', label: 'Store till' }] : []),
+    ...(user.capabilities.includes('dashboard.view') ? [{ to: '/admin', label: 'Admin dashboard' }] : [])];
   const resend = () => {
     setResent('sending');
     authService.resendVerification().then(

@@ -104,6 +104,7 @@ api_v1 = [
     path("newsletter/", content_api.NewsletterView.as_view(), name="newsletter"),
     path("newsletter/confirm/", content_api.NewsletterConfirmView.as_view(), name="newsletter-confirm"),
     path("manage/content/contact/", content_api.ContactDetailsView.as_view(), name="content-contact"),
+    path("manage/", include("apps.backoffice.urls")),
     path("manage/", include(staff_finance.urls)),
     path("seller-application/", sellers_api.ApplicationView.as_view(), name="seller-application"),
     path("seller-application/submit/", sellers_api.ApplicationSubmitView.as_view(), name="seller-application-submit"),
