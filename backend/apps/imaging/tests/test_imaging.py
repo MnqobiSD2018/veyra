@@ -18,6 +18,7 @@ from apps.catalogue.models import ProductImage
 from apps.catalogue.tests import factories as f
 from apps.core import tasks
 from apps.core.models import Task
+from apps.notifications.models import Notification
 from apps.imaging import services
 from apps.imaging.models import PhotoEvent, ProductPhoto
 from apps.orders.tests.test_checkout import staff
@@ -93,13 +94,16 @@ class PipelineTests(PhotoBase):
         self.assertTrue(Path(photo.original.path).is_relative_to(Path(settings.PRIVATE_MEDIA_ROOT)))
         self.assertFalse(self.camel.images.exists(), "not in the shop before review")
         self.assertEqual([e.kind for e in photo.events.all()], ["uploaded", "processed"])
-        self.assertEqual(Task.objects.get().status, "done")
+        self.assertEqual(Task.objects.get(name__startswith="imaging.").status, "done")
+        self.assertTrue(Notification.objects.filter(user__email="mod@example.com", kind="staff.photo_review").exists(),
+                        "moderators are told there is a photo to review")
 
         queue = self.moderator.get("/api/v1/manage/photos/").json()
         self.assertEqual([p["id"] for p in queue["results"]], [photo.pk])
         self.assertEqual(queue["results"][0]["store"], "Rudo Store")
         res = self.moderator.post(f"/api/v1/manage/photos/{photo.pk}/approve/")
         self.assertEqual(res.json()["status"], "approved")
+        self.assertTrue(self.seller.notifications.filter(kind="seller.photo_approved").exists(), "the seller is told")
         image = self.camel.images.get()
         self.assertEqual(image.photo_id, photo.processed_key)
         self.assertTrue(image.photo_id.startswith("/media/products/"))
@@ -174,7 +178,7 @@ class CheckTests(PhotoBase):
         self.assertIn("600 × 800", small.rejection_note)
         strip = self.uploaded(jpeg(garment(3300, 1000), "strip.jpg"))
         self.assertEqual(strip.rejection_reason, "bad_shape")
-        self.assertFalse(Task.objects.exists(), "not processed")
+        self.assertFalse(Task.objects.filter(name__startswith="imaging.").exists(), "not processed")
 
     def test_soft_problems_are_flagged_for_the_reviewer(self):
         blurry = self.uploaded(jpeg(garment().filter(ImageFilter.GaussianBlur(4)), "blurry.jpg"))
@@ -239,7 +243,7 @@ class FailureAndQueueTests(PhotoBase):
         with mock.patch("apps.imaging.providers.local.LocalProvider.process", side_effect=RuntimeError("boom")):
             photo = self.uploaded()
         self.assertEqual(photo.status, "failed")
-        self.assertEqual(Task.objects.get().attempts, 3, "retried before giving up")
+        self.assertEqual(Task.objects.get(name__startswith="imaging.").attempts, 3, "retried before giving up")
         self.assertIn(photo.pk, [p["id"] for p in self.moderator.get("/api/v1/manage/photos/").json()["results"]])
         self.assertEqual(self.moderator.post(f"/api/v1/manage/photos/{photo.pk}/approve/").status_code, 409, "nothing processed to approve")
         with self.captureOnCommitCallbacks(execute=True):
@@ -254,16 +258,17 @@ class FailureAndQueueTests(PhotoBase):
     def test_photoroom_is_not_pretended(self):
         photo = self.uploaded()
         self.assertEqual(photo.status, "failed")
-        self.assertIn("PHOTOROOM_API_KEY", Task.objects.get().last_error)
+        self.assertIn("PHOTOROOM_API_KEY", Task.objects.get(name__startswith="imaging.").last_error)
 
     @override_settings(TASKS_RUN_INLINE=False)
     def test_the_worker_takes_queued_tasks(self):
         photo = self.uploaded()
         self.assertEqual(photo.status, "pending_processing", "waits for the worker")
-        self.assertTrue(tasks.run_next())
+        while tasks.run_next():  # the photo, then any notification emails it caused
+            pass
         photo.refresh_from_db()
         self.assertEqual(photo.status, "pending_moderation")
-        self.assertFalse(tasks.run_next(), "nothing left")
+        self.assertFalse(Task.objects.filter(status="queued").exists(), "nothing left")
 
 
 class AccessTests(PhotoBase):

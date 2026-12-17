@@ -10,6 +10,7 @@ import { useWishlist } from '@/context/WishlistContext';
 import { Logo } from '@/components/common/Logo';
 import { Ticker } from '@/components/common/Ticker';
 import { MegaMenu } from '@/components/navigation/MegaMenu';
+import { NotificationBell } from './NotificationBell';
 import { cn } from '@/utils/cn';
 
 const iconButton = 'relative grid size-11 place-items-center transition-opacity duration-300 hover:opacity-60';
@@ -63,6 +64,7 @@ export function Header() {
 
         <div className="-mr-2.5 flex items-center">
           <button type="button" className={iconButton} aria-label="Search" onClick={() => open('search')}><Search size={20} strokeWidth={1.4} /></button>
+          <NotificationBell className="max-sm:hidden" />
           <Link to="/account" className={cn(iconButton, 'max-lg:hidden')} aria-label="Account"><User size={20} strokeWidth={1.4} /></Link>
           <Link to="/wishlist" className={cn(iconButton, 'max-sm:hidden')} aria-label={`Wishlist, ${items.length} saved`}>
             <Heart size={20} strokeWidth={1.4} />

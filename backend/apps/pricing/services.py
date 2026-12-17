@@ -136,6 +136,12 @@ def submit_supplier_price(product: Product, supplier_price, user, currency: str 
     req = PriceRequest.objects.create(product=product, supplier_price=supplier, currency=currency,
                                       supplier_note=note.strip()[:500], submitted_by=user)
     log.info("supplier price %s submitted for %s by user %s", supplier, product.style_code, getattr(user, "pk", None))
+    if product.seller_id:
+        from apps.notifications.services import backend, notify_staff
+
+        notify_staff("staff.price_review", title=f"Price to review: {product.name}",
+                     body=f"The seller of {product.name} ({product.style_code}) asks for {currency} {supplier} per piece.",
+                     link=backend(f"/django-admin/pricing/pricerequest/{req.pk}/change/"), action="Review the price")
     return req
 
 
@@ -171,6 +177,7 @@ def approve(request: PriceRequest, user, markup_type: str, markup_value, final_r
     req.save()
     if req.status == PriceRequest.Status.APPROVED:
         _put_in_force(req)
+    _tell_seller(req, approved=True)
     return req
 
 
@@ -213,7 +220,25 @@ def reject(request: PriceRequest, user, note: str) -> PriceRequest:
         raise PriceRuleBroken(f"This request is already {req.get_status_display().lower()}.")
     req.status, req.review_note, req.reviewed_by, req.reviewed_at = PriceRequest.Status.REJECTED, note.strip()[:500], user, timezone.now()
     req.save()
+    _tell_seller(req, approved=False)
     return req
+
+
+def _tell_seller(req: PriceRequest, *, approved: bool) -> None:
+    from apps.notifications.services import notify_seller
+
+    product = req.product
+    if not product.seller_id:
+        return
+    if approved:
+        when = "" if req.status == PriceRequest.Status.APPROVED else f" from {req.effective_at:%d %b %Y}"
+        notify_seller("seller.price_approved", product.seller, title=f"Price approved for {product.name}",
+                      body=f"VEYRA approved your price of {req.currency} {req.supplier_price} for {product.name}{when}.",
+                      link=f"/seller/products/{product.pk}")
+    else:
+        notify_seller("seller.price_rejected", product.seller, title=f"Price not approved for {product.name}",
+                      body=f"VEYRA couldn’t approve {req.currency} {req.supplier_price} for {product.name}:\n\n{req.review_note}",
+                      link=f"/seller/products/{product.pk}")
 
 
 def apply_scheduled(now=None) -> int:

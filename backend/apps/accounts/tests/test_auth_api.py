@@ -50,8 +50,10 @@ class RegistrationTests(AuthTestCase):
         self.assertFalse(user["email_verified"])
         self.assertEqual(user["capabilities"], [])
         self.assertNotIn("password", user)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual([m.subject for m in mail.outbox], ["Confirm your email for VEYRA", "Welcome to VEYRA"])
         self.assertIn("/verify-email?uid=", mail.outbox[0].body)
+        # The secret link is emailed but never kept in the inbox.
+        self.assertNotIn("token", User.objects.get(email="tariro@example.com").notifications.get(kind="account.verify_email").body)
         # Signed in: the session cookie is HttpOnly.
         self.assertTrue(self.client.cookies["sessionid"]["httponly"])
         self.assertEqual(self.client.get("/api/v1/auth/me/").json()["user"]["email"], "tariro@example.com")

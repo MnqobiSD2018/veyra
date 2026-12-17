@@ -80,6 +80,13 @@ def publish(review, by) -> Review:
     review.published_at = review.published_at or now
     review.rejection_reason = review.moderation_note = ""
     review.save()
+    if review.seller_id:
+        from apps.notifications.services import notify_seller
+
+        stars = "★" * review.rating + "☆" * (5 - review.rating)
+        notify_seller("seller.review", review.seller, title=f"New review of {review.product.name}",
+                      body=f"{stars}  {review.title or ''}\n\n“{review.body[:300]}”\n\n{review.display_name}, verified buyer.".replace("  \n", "\n"),
+                      link=f"/product/{review.product.slug}#reviews", action="Read it")
     return review
 
 

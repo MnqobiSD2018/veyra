@@ -9,6 +9,7 @@ import { cn } from '@/utils/cn';
 
 const links = [
   { to: '/account', label: 'Overview', end: true }, { to: '/account/orders', label: 'Orders' }, { to: '/account/wishlist', label: 'Wishlist' },
+  { to: '/account/notifications', label: 'Notifications' }, { to: '/account/support', label: 'Support' },
   { to: '/account/addresses', label: 'Addresses' }, { to: '/account/profile', label: 'Profile' }, { to: '/account/settings', label: 'Settings' },
 ];
 

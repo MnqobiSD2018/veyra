@@ -99,7 +99,25 @@ def transition(product: Product, action: str, actor, note: str = "") -> Product:
         product.archived_at = now
     product.save()
     log.info("product %s %s by user %s", product.style_code, _past(action), getattr(actor, "pk", None))
+    _tell(product, action, note.strip())
     return product
+
+
+def _tell(product: Product, action: str, note: str) -> None:
+    from apps.notifications.services import backend, notify_seller, notify_staff
+
+    if action == "submit" and product.seller_id:
+        notify_staff("staff.product_review", title=f"Product to review: {product.name}",
+                     body=f"{product.name} ({product.style_code}) was sent for review.",
+                     link=backend(f"/django-admin/catalogue/product/{product.pk}/change/"), action="Review it")
+    elif action == "approve" and product.seller_id:
+        notify_seller("seller.product_approved", product.seller, title=f"{product.name} is approved",
+                      body=f"VEYRA has approved {product.name} ({product.style_code}). It goes on sale once its price is approved too.",
+                      link=f"/seller/products/{product.pk}", action="See the product")
+    elif action == "reject" and product.seller_id:
+        notify_seller("seller.product_rejected", product.seller, title=f"{product.name} needs changes",
+                      body=f"VEYRA couldn’t approve {product.name} ({product.style_code}) yet:\n\n{note}",
+                      link=f"/seller/products/{product.pk}", action="See the product")
 
 
 def _past(action: str) -> str:

@@ -290,7 +290,23 @@ def create_payout(seller, user, *, requested: bool, settlement_ids=None) -> Payo
                                    approved_by=None if requested else user, approved_at=None if requested else now)
     Settlement.objects.filter(pk__in=[r.pk for r in rows]).update(payout=payout, updated_at=now)
     audit.info("payout %s for %s created by %s", payout.number, amount, user.email)
+    if requested:
+        from apps.notifications.services import backend, notify_staff
+
+        notify_staff("staff.payout_request", title=f"Payout request {payout.number}: {amount} USD",
+                     body=f"{seller.email} asked to be paid {amount} USD for {len(rows)} order{'s' if len(rows) != 1 else ''}.",
+                     link=backend(f"/django-admin/settlements/payout/{payout.pk}/change/"), action="Review the payout")
+        _tell(payout, f"Payout {payout.number} requested", f"We’ve received your request for {amount} USD. Finance will review it, "
+              "usually within two working days.")
+    else:
+        _tell(payout, f"Payout {payout.number} on its way", f"VEYRA is paying you {amount} USD. We’ll tell you when it has been sent.")
     return payout
+
+
+def _tell(payout: Payout, title: str, body: str) -> None:
+    from apps.notifications.services import notify_seller
+
+    notify_seller("seller.payout", payout.seller, title=title, body=body, link="/seller/payouts", action="See your payouts")
 
 
 def _locked_payout(payout: Payout) -> Payout:
@@ -304,6 +320,7 @@ def approve_payout(payout: Payout, user) -> Payout:
         raise SettlementRuleBroken("Only a requested payout can be approved.")
     payout.status, payout.approved_by, payout.approved_at = Payout.Status.APPROVED, user, timezone.now()
     payout.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+    _tell(payout, f"Payout {payout.number} approved", f"Finance approved your payout of {payout.amount} USD. We’ll tell you when it has been sent.")
     return payout
 
 
@@ -321,6 +338,9 @@ def reject_payout(payout: Payout, user, reason: str, *, failed=False) -> Payout:
     payout.save(update_fields=["status", "reason", "updated_at"])
     payout.settlements.update(payout=None, updated_at=timezone.now())
     audit.info("payout %s %s by %s: %s", payout.number, payout.status, user.email, reason)
+    _tell(payout, f"Payout {payout.number} {'failed' if failed else 'not approved'}",
+          f"{'The transfer of' if failed else 'We couldn’t approve the payout of'} {payout.amount} USD "
+          f"{'didn’t go through' if failed else ''}: {payout.reason}\n\nThe orders it covered are available to pay again.".replace("  ", " "))
     return payout
 
 
@@ -365,13 +385,9 @@ def record_paid(payout: Payout, user, *, amount: Decimal, method: str, reference
 
 
 def _email_seller_paid(payout: Payout) -> None:
-    from django.conf import settings
-    from django.core.mail import send_mail
-
-    body = (f"Hello {payout.seller.first_name or 'there'},\n\nVEYRA has sent you {payout.amount_paid} USD "
-            f"({payout.get_method_display().lower()}, reference {payout.reference}, on {payout.paid_on:%d %b %Y}).\n\n"
-            "You can see which orders it covers under Payouts in your seller area.\n\nVEYRA")
-    transaction.on_commit(lambda: send_mail(f"Payout {payout.number} sent", body, settings.DEFAULT_FROM_EMAIL, [payout.seller.email]))
+    _tell(payout, f"Payout {payout.number} sent",
+          f"VEYRA has sent you {payout.amount_paid} USD ({payout.get_method_display().lower()}, reference {payout.reference}, "
+          f"on {payout.paid_on:%d %b %Y}).\n\nYou can see which orders it covers under Payouts in your seller area.")
 
 
 # ------------------------------------------------------------------ refunds that affect a settlement

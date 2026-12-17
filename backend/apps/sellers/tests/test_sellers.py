@@ -74,7 +74,12 @@ class ApplicationTests(ApplicationBase):
         with self.captureOnCommitCallbacks(execute=True):
             profile = self.applied()
         self.assertEqual(profile.status, "pending")
-        self.assertEqual(mail.outbox[-1].subject, "We’ve received your application")
+        self.assertIn("We’ve received your application", [m.subject for m in mail.outbox])
+        # VEYRA's team is told there is an application to review, in the app and by email.
+        alert = self.admin.notifications.get(kind="staff.seller_application")
+        self.assertEqual(alert.title, "New seller application: Mbare Threads")
+        self.assertIn("admin@example.com", [m.to[0] for m in mail.outbox])
+        self.assertFalse(self.moderator.notifications.exists(), "only staff who decide on sellers")
         self.assertEqual(self.me.put("/api/v1/seller-application/", DETAILS, format="json").status_code, 409, "locked while reviewed")
         me = self.me.get("/api/v1/auth/me/").json()["user"]
         self.assertEqual((me["account_type"], me["store"], me["seller"]["status"]), ("customer", None, "pending"))
@@ -88,6 +93,7 @@ class ApplicationTests(ApplicationBase):
         self.applicant.refresh_from_db()
         self.assertEqual(self.applicant.account_type, "seller")
         self.assertEqual(mail.outbox[-1].subject, "You can now sell on VEYRA")
+        self.assertEqual(self.applicant.notifications.get(kind="seller.approved").link, "/seller")
         me = client(self.applicant).get("/api/v1/auth/me/").json()["user"]
         self.assertEqual((me["store"]["name"], me["store"]["role"]), ("Mbare Threads", "owner"))
         self.assertEqual(client(self.applicant).get("/api/v1/seller/products/").status_code, 200)

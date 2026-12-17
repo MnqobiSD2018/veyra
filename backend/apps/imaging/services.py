@@ -151,6 +151,7 @@ def process(photo_id: int) -> None:
         else:
             photo.status = S.PENDING_MODERATION
             photo.save(update_fields=["status", "updated_at"])
+            _tell_staff(photo, failed=False)
 
 
 def processing_failed(photo_id: int, error: str = "") -> None:
@@ -163,7 +164,28 @@ def processing_failed(photo_id: int, error: str = "") -> None:
             {"key": "processing", "level": "warning", "message": "We couldn’t process this photo automatically, so a person will check it."}]
         photo.save(update_fields=["status", "checks", "updated_at"])
         _event(photo, PhotoEvent.Kind.FAILED, provider=settings.IMAGE_PROVIDER, note=error[:500])
+        _tell_staff(photo, failed=True, error=error)
     log.warning("photo %s failed processing: %s", photo_id, error)
+
+
+def _tell_staff(photo, *, failed: bool, error: str = "") -> None:
+    """One alert per product an hour, however many of its photos arrive."""
+    from django.core.cache import cache
+
+    from apps.notifications.services import backend, notify_staff
+
+    if not cache.add(f"photo-alert:{failed}:{photo.product_id}", 1, 3600):
+        return
+    product = photo.product
+    if failed:
+        notify_staff("staff.photo_failed", title=f"A photo of {product.name} couldn’t be processed",
+                     body=f"A photo of {product.name} ({product.style_code}) failed processing and needs a person to check it."
+                          + (f"\n\n{error[:300]}" if error else ""),
+                     link=backend(f"/django-admin/imaging/productphoto/{photo.pk}/change/"))
+    else:
+        notify_staff("staff.photo_review", title=f"Photos to review: {product.name}",
+                     body=f"New photos of {product.name} ({product.style_code}) are waiting for review.",
+                     link=backend(f"/django-admin/imaging/productphoto/{photo.pk}/change/"))
 
 
 # ---------------------------------------------------------------- review
@@ -204,6 +226,12 @@ def approve(photo: ProductPhoto, staff) -> ProductPhoto:
     if not photo.processed_key:
         raise PhotoRuleBroken("There is no processed version to approve. Process it again first.")
     _publish(photo, staff)
+    if photo.uploaded_by_id != staff.pk and photo.product.seller_id:
+        from apps.notifications.services import notify_seller
+
+        notify_seller("seller.photo_approved", photo.product.seller, title=f"Photo approved for {photo.product.name}",
+                      body=f"Your photo of {photo.product.name} in {photo.colour.name} is approved and now in the shop.",
+                      link=f"/seller/products/{photo.product_id}")
     return photo
 
 
@@ -221,6 +249,13 @@ def reject(photo: ProductPhoto, staff, reason: str, note: str = "") -> ProductPh
     photo.moderated_by, photo.moderated_at = staff, timezone.now()
     photo.save()
     _event(photo, PhotoEvent.Kind.REJECTED, staff, note=f"{RejectionReason(reason).label}. {note}".strip())
+    if photo.product.seller_id:
+        from apps.notifications.services import notify_seller
+
+        notify_seller("seller.photo_rejected", photo.product.seller, title=f"Photo not approved for {photo.product.name}",
+                      body=f"Your photo of {photo.product.name} in {photo.colour.name} wasn’t approved: "
+                           f"{RejectionReason(reason).label}.{(chr(10) * 2 + note.strip()) if note.strip() else ''}\n\nPlease upload a new one.",
+                      link=f"/seller/products/{photo.product_id}")
     return photo
 
 

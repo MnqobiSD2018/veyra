@@ -262,6 +262,7 @@ def place_order(request, contact: Contact, method_code: str, payment_code: str, 
     payment = payments.start(order, provider)
     cart_service.clear(cart)
     _remember_guest_order(request, order)
+    emails.placed(order, payment.instructions)
     log.info("order %s placed: %s parts, total %s", number, len(q.parts), q.total)
     return order, payment.instructions
 
@@ -373,6 +374,7 @@ def payment_verified(payment, user=None) -> Order:
     for sub in subs:
         settlements.refresh(sub)
         emails.new_order_for_seller(sub)
+    emails.paid(order)
     log.info("order %s paid", order.number)
     return order
 
@@ -401,6 +403,7 @@ def cancel(order: Order, user=None, reason: str = "Cancelled by the customer") -
     OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.CANCELLED, message=reason[:300], by=user)
     for sub in order.suborders.all():
         settlements.refresh(sub)
+    emails.cancelled(order, reason)
     return order
 
 
@@ -420,6 +423,7 @@ def expire_overdue(now=None) -> int:
             OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.EXPIRED)
             for sub in order.suborders.all():
                 settlements.refresh(sub)
+            emails.expired(order)
             done += 1
     return done
 
@@ -549,7 +553,7 @@ def report_issue(sub: SellerOrder, user, kind: str, message: str, raised_by: str
                               message=f"{issue.get_kind_display()}: {issue.message}"[:300],
                               internal=raised_by != ShipmentIssue.By.CUSTOMER)
     settlements.refresh(sub)
-    emails.issue_for_operations(issue)
+    emails.issue_reported(issue)
     return issue
 
 
@@ -565,6 +569,9 @@ def resolve_issue(issue: ShipmentIssue, user, resolution: str) -> ShipmentIssue:
     OrderEvent.objects.create(order=issue.suborder.order, suborder=issue.suborder, kind=OrderEvent.Kind.ISSUE_RESOLVED, by=user,
                               message=issue.resolution[:300], internal=issue.raised_by != ShipmentIssue.By.CUSTOMER)
     settlements.refresh(issue.suborder)
+    from apps.support import services as support
+
+    support.issue_resolved(issue)
     return issue
 
 

@@ -18,6 +18,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.notifications import alerts
+
 from .. import emails, services
 from ..models import Address
 from ..tokens import decode_uid, email_verification_token, password_reset_token
@@ -52,6 +54,13 @@ def _start_session(request, user, remember: bool):
 
 class _Throttled(APIView):
     throttle_classes = [ScopedRateThrottle]
+
+    def throttled(self, request, wait):
+        if self.throttle_scope == "auth_login":
+            ip = request.META.get("REMOTE_ADDR", "unknown")
+            alerts.security("Sign-in attempts blocked", f"Too many sign-in attempts came from {ip}, so it was paused "
+                            f"for about {int(wait or 60)} seconds.", key=f"throttle:{ip}")
+        super().throttled(request, wait)
 
 
 class AuthConfigView(APIView):
@@ -99,6 +108,7 @@ class RegisterView(_Throttled):
         s.is_valid(raise_exception=True)
         user = s.save()
         emails.send_verification_email(user)
+        emails.send_welcome(user)
         _start_session(request, user, remember=True)
         security_log.info("register user=%s", user.pk)
         return Response(_envelope(user), status=status.HTTP_201_CREATED)
@@ -120,8 +130,11 @@ class LoginView(_Throttled):
             candidate = User.objects.filter(email__iexact=email, is_active=False).first()
             if candidate and candidate.check_password(password):
                 security_log.warning("login refused (suspended) user=%s", candidate.pk)
+                alerts.security("A suspended account tried to sign in", f"{candidate.email} signed in with the right password "
+                                "but the account is suspended, so it was refused.", key=f"suspended:{candidate.pk}")
                 raise services.AccountSuspended()
             security_log.warning("login failed email=%s", email)
+            alerts.failed_login(email)
             raise exceptions.AuthenticationFailed("That email and password don't match an account.", code="invalid_credentials")
         _start_session(request, user, s.validated_data["remember"])
         return Response(_envelope(user))
@@ -150,6 +163,8 @@ class GoogleLoginView(_Throttled):
         user, created = services.user_from_google(info)
         _start_session(request, user, remember=True)
         security_log.info("google %s user=%s", "register" if created else "login", user.pk)
+        if created:
+            emails.send_welcome(user)
         return Response(_envelope(user), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 

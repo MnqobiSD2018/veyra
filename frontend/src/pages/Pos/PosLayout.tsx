@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/common/Logo';
+import { NotificationBell } from '@/components/layout/NotificationBell';
 import { CAN } from '@/services/pos';
 import { cn } from '@/utils/cn';
 
@@ -18,6 +19,7 @@ const links = [
   { to: '/seller/deals', label: '$2 Edit', need: CAN.deals },
   { to: '/seller/payouts', label: 'Payouts', need: CAN.finance },
   { to: '/seller/pos/staff', label: 'Staff', need: CAN.staff },
+  { to: '/seller/support', label: 'Support', need: '' },
 ];
 
 /** The store area (till, online orders, payouts) has its own plain frame: no storefront header, so nothing distracts at the counter. */
@@ -45,7 +47,7 @@ export function PosLayout() {
       </div>
     );
   }
-  const can = (c: string) => user.store!.capabilities.includes(c);
+  const can = (c: string) => !c || user.store!.capabilities.includes(c);
   const allowed = links.filter((l) => can(l.need));
   // A page the role can't use (typed in, or an old link) sends them to the first one they can.
   const page = links.filter((l) => !l.end).find((l) => pathname.startsWith(l.to)) ?? (pathname === '/seller/pos' ? links[0] : null);
@@ -61,6 +63,7 @@ export function PosLayout() {
               <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => cn('caps whitespace-nowrap px-3 py-2 text-[0.7rem] transition-colors', isActive ? 'bg-ink text-paper' : 'hover:bg-ivory')}>{l.label}</NavLink>
             ))}
           </nav>
+          <NotificationBell to="/seller/notifications" className="size-10 shrink-0" />
           <span className="hidden text-sm text-soft md:block">{user.firstName || user.email}</span>
           <button type="button" onClick={() => void logout()} aria-label="Sign out" className="grid size-10 place-items-center hover:bg-ivory"><LogOut size={18} strokeWidth={1.5} /></button>
         </div>

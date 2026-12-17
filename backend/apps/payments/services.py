@@ -79,6 +79,9 @@ def mark_failed(payment: Payment, user, reason: str) -> Payment:
     payment.status, payment.note = Payment.Status.FAILED, reason.strip()[:300]
     payment.save(update_fields=["status", "note", "updated_at"])
     OrderEvent.objects.create(order=payment.order, kind=OrderEvent.Kind.PAYMENT_FAILED, message=reason.strip()[:300], by=user)
+    from apps.orders import emails
+
+    emails.payment_failed(payment, reason.strip())
     return payment
 
 

@@ -18,6 +18,9 @@ from apps.imaging import api as imaging_api
 from apps.dollar_deals import api as deals_api
 from apps.promotions import api as promotions_api
 from apps.reviews import api as reviews_api
+from apps.notifications import api as notifications_api
+from apps.support import api as support_api
+from apps.content import api as content_api
 from apps.stores import api as stores_api
 from apps.shipping import api as shipping_api
 from rest_framework.routers import SimpleRouter
@@ -41,6 +44,14 @@ staff_finance.register("deals", deals_api.ManageDealViewSet, basename="manage-de
 staff_finance.register("campaigns", promotions_api.ManageCampaignViewSet, basename="manage-campaign")
 staff_finance.register("coupons", promotions_api.ManageCouponViewSet, basename="manage-coupon")
 staff_finance.register("reviews", reviews_api.ManageReviewViewSet, basename="manage-review")
+staff_finance.register("support/tickets", support_api.ManageTicketViewSet, basename="manage-ticket")
+staff_finance.register("content/announcements", content_api.AnnouncementViewSet, basename="content-announcement")
+staff_finance.register("content/heroes", content_api.HeroViewSet, basename="content-hero")
+staff_finance.register("content/banners", content_api.BannerViewSet, basename="content-banner")
+staff_finance.register("content/tiles", content_api.TileViewSet, basename="content-tile")
+staff_finance.register("content/faqs", content_api.FaqViewSet, basename="content-faq")
+staff_finance.register("content/pages", content_api.PageViewSet, basename="content-page")
+staff_finance.register("content/images", content_api.ImageViewSet, basename="content-image")
 
 # A seller's store and till, under /api/v1/seller/.
 store_router = SimpleRouter()
@@ -56,6 +67,9 @@ photo_router.register("products", imaging_api.SellerProductPhotoViewSet, basenam
 photo_router.register("deals", deals_api.SellerDealViewSet, basename="seller-deal")
 review_router = SimpleRouter()
 review_router.register("reviews", reviews_api.MyReviewViewSet, basename="my-review")
+review_router.register("notifications", notifications_api.NotificationViewSet, basename="notification")
+support_router = SimpleRouter()
+support_router.register("tickets", support_api.MyTicketViewSet, basename="my-ticket")
 
 api_v1 = [
     path("", include("apps.core.urls")),
@@ -77,7 +91,17 @@ api_v1 = [
     path("promotions/live/", promotions_api.LivePromotionsView.as_view(), name="live-promotions"),
     path("catalogue/products/<slug:slug>/reviews/", reviews_api.ProductReviewsView.as_view(), name="product-reviews"),
     path("account/review-eligibility/", reviews_api.ReviewEligibilityView.as_view(), name="review-eligibility"),
+    path("account/notification-preferences/", notifications_api.PreferencesView.as_view(), name="notification-preferences"),
     path("account/", include(review_router.urls)),
+    path("support/options/", support_api.SupportOptionsView.as_view(), name="support-options"),
+    path("support/contact/", support_api.ContactView.as_view(), name="support-contact"),
+    path("support/guest/<str:number>/", support_api.GuestTicketView.as_view(), name="support-guest"),
+    path("support/", include(support_router.urls)),
+    path("content/site/", content_api.SiteContentView.as_view(), name="content-site"),
+    path("content/pages/<slug:slug>/", content_api.PageView.as_view(), name="content-page-public"),
+    path("newsletter/", content_api.NewsletterView.as_view(), name="newsletter"),
+    path("newsletter/confirm/", content_api.NewsletterConfirmView.as_view(), name="newsletter-confirm"),
+    path("manage/content/contact/", content_api.ContactDetailsView.as_view(), name="content-contact"),
     path("manage/", include(staff_finance.urls)),
     path("seller-application/", sellers_api.ApplicationView.as_view(), name="seller-application"),
     path("seller-application/submit/", sellers_api.ApplicationSubmitView.as_view(), name="seller-application-submit"),

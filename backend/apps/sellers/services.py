@@ -5,7 +5,6 @@ import logging
 import secrets
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -13,6 +12,8 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 
 from apps.accounts.roles import AccountType
 from apps.core.storage import CONTENT_TYPES, sniff
+
+from apps.notifications.services import backend, notify, notify_staff
 
 from .models import BusinessType, DocumentKind, SellerDocument, SellerEvent, SellerProfile, SellerStatus
 
@@ -148,9 +149,12 @@ def submit(user) -> SellerProfile:
     profile.status, profile.submitted_at, profile.decision_note = S.PENDING, timezone.now(), ""
     profile.save(update_fields=["status", "submitted_at", "decision_note", "updated_at"])
     SellerEvent.objects.create(profile=profile, kind=SellerEvent.Kind.SUBMITTED, user=user)
-    _email(profile, "We’ve received your application",
+    _email(profile, "seller.application", "We’ve received your application",
            f"Thanks for applying to sell on VEYRA as {profile.store_name}. We check every application by hand and "
-           "will email you when we’ve decided, usually within two working days.")
+           "will email you when we’ve decided, usually within two working days.", "/sell")
+    notify_staff("staff.seller_application", title=f"New seller application: {profile.store_name}",
+                 body=f"{profile.store_name} ({user.email}) has applied to sell on VEYRA. Check the documents and decide.",
+                 link=backend(f"/django-admin/sellers/sellerprofile/{profile.pk}/change/"), action="Review the application")
     return profile
 
 
@@ -179,9 +183,9 @@ def approve(profile: SellerProfile, staff, note: str = "") -> SellerProfile:
     user.save(update_fields=["account_type"])
     SellerEvent.objects.create(profile=profile, kind=SellerEvent.Kind.APPROVED, user=staff, note=note.strip())
     log.info("seller %s approved by user %s", profile.pk, staff.pk)
-    _email(profile, "You can now sell on VEYRA",
+    _email(profile, "seller.approved", "You can now sell on VEYRA",
            f"Good news: {profile.store_name} has been approved. Your store is ready at {_site()}/seller.\n\n"
-           "Add your payout details under Payouts so we can pay you for online orders.")
+           "Add your payout details under Payouts so we can pay you for online orders.", "/seller")
     return profile
 
 
@@ -193,9 +197,9 @@ def reject(profile: SellerProfile, staff, reason: str) -> SellerProfile:
     profile.status, profile.reviewed_at, profile.reviewed_by, profile.decision_note = S.REJECTED, timezone.now(), staff, reason.strip()
     profile.save()
     SellerEvent.objects.create(profile=profile, kind=SellerEvent.Kind.REJECTED, user=staff, note=reason.strip())
-    _email(profile, "About your VEYRA application",
+    _email(profile, "seller.rejected", "About your VEYRA application",
            f"Thank you for applying to sell on VEYRA. We can’t approve {profile.store_name} yet:\n\n{reason.strip()}\n\n"
-           f"You can change your application and send it again: {_site()}/sell")
+           f"You can change your application and send it again: {_site()}/sell", "/sell")
     return profile
 
 
@@ -210,9 +214,9 @@ def suspend(profile: SellerProfile, staff, reason: str) -> SellerProfile:
     profile.save(update_fields=["status", "decision_note", "updated_at"])
     SellerEvent.objects.create(profile=profile, kind=SellerEvent.Kind.SUSPENDED, user=staff, note=reason.strip())
     log.info("seller %s suspended by user %s", profile.pk, staff.pk)
-    _email(profile, "Your VEYRA store is suspended",
+    _email(profile, "seller.suspended", "Your VEYRA store is suspended",
            f"{profile.store_name} has been suspended and its products are no longer for sale:\n\n{reason.strip()}\n\n"
-           "Reply to this email if you think this is a mistake.")
+           "Reply to this email or contact support if you think this is a mistake.")
     return profile
 
 
@@ -222,7 +226,8 @@ def reinstate(profile: SellerProfile, staff, note: str = "") -> SellerProfile:
     profile.status, profile.decision_note = S.APPROVED, ""
     profile.save(update_fields=["status", "decision_note", "updated_at"])
     SellerEvent.objects.create(profile=profile, kind=SellerEvent.Kind.REINSTATED, user=staff, note=note.strip())
-    _email(profile, "Your VEYRA store is open again", f"{profile.store_name} is open again and its products are back on sale.")
+    _email(profile, "seller.reinstated", "Your VEYRA store is open again", f"{profile.store_name} is open again and its products are back on sale.",
+           "/seller")
     return profile
 
 
@@ -236,13 +241,5 @@ def _site() -> str:
     return settings.FRONTEND_URL.rstrip("/")
 
 
-def _email(profile: SellerProfile, subject: str, body: str) -> None:
-    to = profile.user.email
-
-    def go():
-        try:
-            send_mail(subject, f"Hello,\n\n{body}\n\nVEYRA", settings.DEFAULT_FROM_EMAIL, [to])
-        except Exception:  # an email failure must never undo a decision
-            log.exception("could not send %r", subject)
-
-    transaction.on_commit(go)
+def _email(profile: SellerProfile, kind: str, title: str, body: str, link: str = "") -> None:
+    notify(kind, user=profile.user, title=title, body=body, link=link)

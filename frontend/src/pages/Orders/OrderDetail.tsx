@@ -55,6 +55,14 @@ export default function OrderDetail() {
         </dl>
       </div>
       <ShipmentProblems order={order} onChange={setChanged} />
+      <section className="mt-12 border-t border-line pt-8" aria-labelledby="order-help">
+        <h2 id="order-help" className="display text-2xl">Need help with this order?</h2>
+        <p className="mt-2 max-w-xl text-soft">Write to us and a person will reply, usually within one working day. A problem with one delivery can also be reported above.</p>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+          <Link to={`/account/support/new?kind=order&order=${order.number}`} className="link-drawn min-h-9">Ask about this order</Link>
+          {order.status === 'paid' && <Link to={`/account/support/new?kind=refund&order=${order.number}`} className="link-drawn min-h-9">Request a refund</Link>}
+        </div>
+      </section>
     </>
   );
 }

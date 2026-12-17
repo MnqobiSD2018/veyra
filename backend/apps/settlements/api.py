@@ -15,6 +15,7 @@ from apps.accounts.permissions import HasCapability
 from apps.accounts.roles import AccountType, Capability
 from apps.stores.permissions import HasStoreCapability
 from apps.stores.roles import StoreCapability
+from apps.notifications import alerts
 
 from . import services
 from .models import Payout, PayoutAccount, PayoutMethod, ReleasePoint, Settlement, SettlementPolicy, SettlementStatus
@@ -338,6 +339,8 @@ class ManagePayoutAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet)
         """The full account or mobile number, to check it or make the transfer. Every look is logged."""
         acct = get_object_or_404(self.get_queryset(), pk=pk)
         audit.info("payout number for account %s (seller %s) shown to %s", acct.pk, acct.seller_id, request.user.email)
+        alerts.security("A full payout number was shown", f"{request.user.email} revealed the full payout number of "
+                        f"{acct.seller.email}’s {acct.get_method_display().lower()} account.", key=f"reveal:{acct.pk}:{request.user.pk}")
         return Response({"number": acct.number})
 
 

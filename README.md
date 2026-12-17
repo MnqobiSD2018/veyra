@@ -161,14 +161,24 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - **Reviews**: only customers whose piece was delivered (and not refunded) can review it, once. Every review is read by staff (`/api/v1/manage/reviews/`) before it is published.
 - The admin screens for all of this arrive in Step 14.
 
+## Notifications, support and site content
+
+- **Notifications**: customers, sellers and staff get an in-app notification and an email at each step that concerns them: account, orders (placed, paid, cancelled, dispatched, delivered, refunded, payment failed), seller decisions (application, products, prices, photos, $2 deals), new orders, low stock, reviews, payouts, support replies, and staff alerts (applications, items to review, photo failures, payout requests, disputes, failed payments, system errors and security alerts). The bell in the header and in the seller area shows unread ones; the list is at `/account/notifications` and `/seller/notifications`.
+- Emails are sent by the task queue after the change is saved, with retries, so production needs `run_tasks` running. People choose which optional emails they get under **Settings → Emails**; account, order, payment, payout and support emails always go. Links that carry a secret (email confirmation, password reset, guest conversations, newsletter confirmation) are emailed but never stored in the inbox.
+- Errors logged by Django or VEYRA become one staff alert per kind of error every 15 minutes; repeated wrong passwords, suspended accounts trying to sign in and revealed payout numbers raise security alerts for super admins. Set `OPERATIONS_EMAIL` to send a copy of support, payment, system and security alerts to a shared inbox.
+- **Support**: customers write from `/account/support` (questions, order help, refund requests for paid orders, complaints) and from the order page; a problem with a delivery is a dispute, which holds the seller's payment for that shipment until support resolves it. Sellers write from `/seller/support`. The contact form works without an account: the guest is emailed a private link to the conversation. Staff work the queue at `/api/v1/manage/support/tickets/` (reply, internal notes, assign, priority, resolve, close); the support screen is part of Step 14, and tickets can be read in the Django admin meanwhile.
+- **Site content** is edited in the Django admin under *Site content* without touching React: announcement bar, homepage hero, banners (the editorial banner and promotion strips), the seven "Shop by category" tiles, FAQs, the information and legal pages (each save keeps a numbered copy), contact details and newsletter sign-ups. Hero, banners and announcements can be scheduled. Photos are uploaded in the same forms (JPEG, PNG or WebP, at least 1200 pixels wide) and saved as WebP at four widths. The site shows the content it shipped with if the API can't be reached. Product collections are managed in the catalogue.
+- The site's content is cached for a minute per server process, so an edit can take up to a minute to reach every visitor.
+- **Newsletter**: sign-ups are confirmed by email before they count (double opt-in) and can be withdrawn. VEYRA has no newsletter sender yet; the confirmed list is in the admin.
+
 ## What is still simulated
 
-The storefront still uses its original mock data and browser storage. Each piece is switched to the API in the step shown below.
+These parts still need an outside service before they do anything real.
 
 | Feature | Today | Real version in |
 | --- | --- | --- |
 | Card and mobile money (Paynow) | Not offered; bank transfer only | When merchant keys are available |
-| Newsletter and contact forms | Nothing is sent | Step 12 |
+| Newsletter campaigns | Sign-ups are confirmed and listed; nothing sends a newsletter yet | When a newsletter service is chosen |
 
 ## Before launch
 

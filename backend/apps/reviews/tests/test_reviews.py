@@ -82,6 +82,7 @@ class ReviewTests(CheckoutBase):
         self.assertEqual((shown["name"], shown["colour"], shown["size"], shown["verified"]), ("Tariro M.", "Black", "M", True))
         self.assertNotIn("tariro@example.com", str(body), "the public never sees who wrote it")
         self.assertEqual(services.seller_rating(self.seller)["average"], 5.0)
+        self.assertEqual(self.seller.notifications.get(kind="seller.review").title, "New review of Silk Dress")
 
         res = self.moderator.post(f"/api/v1/manage/reviews/{review['id']}/hide/", {}, format="json")
         self.assertEqual(res.json()["error"]["fields"]["note"], ["Say why it is being hidden."])

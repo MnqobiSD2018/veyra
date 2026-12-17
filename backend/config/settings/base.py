@@ -51,6 +51,9 @@ LOCAL_APPS = [
     "apps.promotions",
     "apps.dollar_deals",
     "apps.reviews",
+    "apps.notifications",
+    "apps.support",
+    "apps.content",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -104,6 +107,7 @@ CSRF_COOKIE_DOMAIN = env("CSRF_COOKIE_DOMAIN", default=None)
 
 # Links in emails (verify email, reset password) point at the storefront.
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5183").rstrip("/")
+BACKEND_URL = env("BACKEND_URL", default="http://localhost:8000").rstrip("/")
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VEYRA <no-reply@veyra.local>")
 # Where problems reported on shipments are emailed (empty: only logged).
@@ -209,6 +213,9 @@ REST_FRAMEWORK = {
         "auth_email": env("THROTTLE_AUTH_EMAIL", default="5/hour"),
         # Looking up an order by number and email, against guessing order numbers.
         "order_track": env("THROTTLE_ORDER_TRACK", default="20/hour"),
+        # Contact and support messages, against spam.
+        "support_contact": env("THROTTLE_SUPPORT_CONTACT", default="10/hour"),
+        "newsletter": env("THROTTLE_NEWSLETTER", default="10/hour"),
         "checkout": env("THROTTLE_CHECKOUT", default="30/hour"),
     },
     "COERCE_DECIMAL_TO_STRING": True,
@@ -251,12 +258,28 @@ SPECTACULAR_SETTINGS = {
         "CouponKindEnum": "apps.promotions.models.CouponKind",
         "ReviewStatusEnum": "apps.reviews.models.ReviewStatus",
         "ReviewRejectionReasonEnum": "apps.reviews.models.RejectionReason",
+        "TicketStatusEnum": "apps.support.models.TicketStatus",
+        "TicketKindEnum": "apps.support.models.TicketKind",
+        "TicketAudienceEnum": "apps.support.models.Audience",
+        "TicketPriorityEnum": "apps.support.models.Priority",
+        "BannerPlacementEnum": "apps.content.models.Placement",
+        "BannerToneEnum": "apps.content.models.Tone",
+        "FaqTopicEnum": "apps.content.models.FaqTopic",
+        "PageLayoutEnum": "apps.content.models.PageLayout",
     },
 }
 
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        # Errors become in-app and email alerts for staff who manage settings (apps/notifications/alerts.py).
+        "staff_alerts": {"class": "apps.notifications.alerts.StaffAlertHandler", "level": "ERROR"},
+    },
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+    "loggers": {
+        "django.request": {"handlers": ["staff_alerts"], "level": "ERROR", "propagate": True},
+        "veyra": {"handlers": ["staff_alerts"], "propagate": True},
+    },
 }

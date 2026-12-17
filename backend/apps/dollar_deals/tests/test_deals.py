@@ -85,6 +85,7 @@ class DealJourneyTests(DealBase):
         # 3. VEYRA approves it.
         self.assertEqual(as_user(self.owner).post(f"/api/v1/manage/deals/{deal['id']}/approve/").status_code, 403)
         approved = self.approve(deal["id"])
+        self.assertEqual(self.owner.notifications.get(kind="seller.deal_approved").link, "/seller/deals")
         self.assertEqual((approved["status"], approved["state"], approved["seller"]), ("approved", "live", "Lindiwe Linen"))
 
         # 4. It appears in the $2 Edit at $2, with its regular price struck through.

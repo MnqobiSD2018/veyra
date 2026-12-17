@@ -197,7 +197,17 @@ def approve(deal, by, note: str = "") -> Deal:
     deal.save()
     _event(deal, DealEvent.Kind.APPROVED, by, note)
     _schedule_end(deal)
+    _tell(deal, "seller.deal_approved", f"{deal.product.name} is in the $2 Edit",
+          f"VEYRA approved your $2 offer for {deal.product.name}: {deal.units_offered} pieces, and you earn "
+          f"{deal.seller_unit_payable} for each one sold.")
     return deal
+
+
+def _tell(deal, kind: str, title: str, body: str) -> None:
+    from apps.notifications.services import notify_seller
+
+    if deal.seller_id:
+        notify_seller(kind, deal.seller, title=title, body=body, link="/seller/deals", action="See your deals")
 
 
 def _reason(reason: str) -> str:
@@ -214,6 +224,8 @@ def reject(deal, by, reason: str) -> Deal:
     deal.status, deal.reviewed_by, deal.reviewed_at, deal.decision_note = DealStatus.REJECTED, by, timezone.now(), _reason(reason)
     deal.save()
     _event(deal, DealEvent.Kind.REJECTED, by, deal.decision_note)
+    _tell(deal, "seller.deal_rejected", f"Your $2 offer for {deal.product.name}",
+          f"VEYRA couldn’t accept {deal.product.name} for the $2 Edit:\n\n{deal.decision_note}")
     return deal
 
 
@@ -226,6 +238,8 @@ def remove(deal, by, reason: str) -> Deal:
     deal.status, deal.ended_at, deal.decision_note = DealStatus.REMOVED, timezone.now(), _reason(reason)
     deal.save()
     _event(deal, DealEvent.Kind.REMOVED, by, deal.decision_note)
+    _tell(deal, "seller.deal_removed", f"{deal.product.name} has left the $2 Edit",
+          f"VEYRA took {deal.product.name} out of the $2 Edit:\n\n{deal.decision_note}\n\nOrders already placed keep their price.")
     return deal
 
 

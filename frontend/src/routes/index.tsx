@@ -45,6 +45,15 @@ const StaffPage = lazy(() => import('@/pages/Pos/StaffPage'));
 const SellerOrdersPage = lazy(() => import('@/pages/Seller/OrdersPage'));
 const SellerOrderPage = lazy(() => import('@/pages/Seller/OrderPage'));
 const PayoutsPage = lazy(() => import('@/pages/Seller/PayoutsPage'));
+const Notifications = lazy(() => account().then((m) => ({ default: m.Notifications })));
+const support = () => import('@/pages/Support/Support');
+const SupportList = lazy(() => support().then((m) => ({ default: m.SupportList })));
+const NewTicketPage = lazy(() => support().then((m) => ({ default: m.NewTicketPage })));
+const TicketPage = lazy(() => support().then((m) => ({ default: m.TicketPage })));
+const GuestTicketPage = lazy(() => support());
+const NewsletterPage = lazy(() => import('@/pages/Info/NewsletterPage'));
+/** Seller-area pages share the till's frame. */
+const SellerPanel = ({ children }: { children: React.ReactNode }) => <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">{children}</div>;
 
 /** The bag flight and the confirmation link into the app, so these providers sit inside the router. */
 const Shell = () => <UIProvider><FlightProvider><Layout /></FlightProvider></UIProvider>;
@@ -68,6 +77,10 @@ export const router = createBrowserRouter([
       { path: 'products', element: <SellerProductsPage /> },
       { path: 'products/:id', element: <SellerPhotosPage /> },
       { path: 'deals', element: <SellerDealsPage /> },
+      { path: 'notifications', element: <SellerPanel><Notifications /></SellerPanel> },
+      { path: 'support', element: <SellerPanel><SupportList audience="seller" /></SellerPanel> },
+      { path: 'support/new', element: <SellerPanel><NewTicketPage audience="seller" /></SellerPanel> },
+      { path: 'support/:number', element: <SellerPanel><TicketPage audience="seller" /></SellerPanel> },
     ],
   },
   {
@@ -92,6 +105,8 @@ export const router = createBrowserRouter([
       { path: '/verify-email', element: <VerifyEmailPage /> },
       { path: '/track', element: <TrackPage /> },
       { path: '/info/:slug', element: <InfoPage /> },
+      { path: '/support/:number', element: <GuestTicketPage /> },
+      { path: '/newsletter', element: <NewsletterPage /> },
       { path: '/new-arrivals', element: <Navigate to="/new" replace /> },
       {
         path: '/account', element: <AccountLayout />,
@@ -103,6 +118,10 @@ export const router = createBrowserRouter([
           { path: 'orders/:id', element: <OrderDetail /> },
           { path: 'wishlist', element: <SavedItems /> },
           { path: 'settings', element: <Settings /> },
+          { path: 'notifications', element: <Notifications /> },
+          { path: 'support', element: <SupportList /> },
+          { path: 'support/new', element: <NewTicketPage /> },
+          { path: 'support/:number', element: <TicketPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

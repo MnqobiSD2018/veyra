@@ -34,13 +34,13 @@ React 19, TypeScript 7, Vite 8, Tailwind CSS v4 (tokens live in `index.css`), Re
 | ~~Orders saved locally; sample orders mixed in~~ Orders on the server | `apps/orders` | Step 7 ✓ |
 | ~~Payment always returns `simulated`~~ Bank transfer verified by finance; Paynow pending keys | `apps/payments` | Step 7 ✓ |
 | ~~Delivery zones and fees hard-coded~~ Staff-editable zones, methods and rates | `apps/shipping` | Step 7 ✓ |
-| Info pages and homepage text hard-coded | `data/info.ts`, `pages/Home/*` | Step 12 |
+| ~~Info pages and homepage text hard-coded~~ Edited in the admin; the shipped copy is the fallback | `apps/content`, `services/content.ts` | Step 12 ✓ |
 
 The mock pieces were deliberately kept behind `services/*`. In each later step the service is switched to the API and the pages mostly stay the same.
 
 ## Not present yet
 
-Sellers' dashboard, admin dashboard, notifications, support tickets, content management, analytics and an audit log.
+Sellers' dashboard, admin dashboard, analytics and an audit log.
 
 ## Known gaps to handle along the way
 
@@ -50,3 +50,4 @@ Sellers' dashboard, admin dashboard, notifications, support tickets, content man
 - ~~No point of sale.~~ Added in Step 8: a seller till on the shared stock, with store staff roles.
 - ~~No seller fulfilment or payouts.~~ Added in Step 9: seller order flow, settlements, payouts with recorded payment details, and full-shipment refunds.
 - ~~Anyone could be made a seller by hand; no image processing.~~ Added in Step 10: seller applications with approval and suspension, and the product photo pipeline.
+- ~~No notifications, support or editable content.~~ Added in Step 12: in-app and email notifications with preferences, support tickets with disputes and refund requests, and admin-managed site content.

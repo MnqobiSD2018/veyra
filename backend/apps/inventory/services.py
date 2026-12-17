@@ -61,6 +61,7 @@ def _move(record: InventoryRecord, movement_type: str, bucket: str, change: int,
     """Change one quantity on a locked record and write its ledger line. The caller has checked the rules."""
     before = getattr(record, bucket)
     after = before + change
+    was_available = record.available
     if after < 0:
         raise StockRuleBroken(f"That would leave {Bucket(bucket).label.lower()} below zero.")
     setattr(record, bucket, after)
@@ -68,11 +69,33 @@ def _move(record: InventoryRecord, movement_type: str, bucket: str, change: int,
     if record.reserved > record.on_hand:
         raise OutOfStock("Those units are held for online orders and cannot be removed.")
     record.save(update_fields=[bucket, "last_movement_at"])
+    if was_available > record.reorder_threshold >= record.available:
+        _low_stock(record)
     return InventoryMovement.objects.create(
         record=record, product=record.variant.product, variant=record.variant, seller=record.variant.product.seller,
         location=record.location, movement_type=movement_type, bucket=bucket, quantity_change=change,
         previous_quantity=before, new_quantity=after, reason=reason[:300], reference=reference[:60],
         reservation=reservation, stock_return=stock_return, user=user)
+
+
+def _low_stock(record: InventoryRecord) -> None:
+    """Tell whoever restocks it, once a day per size, when a size drops to its reorder threshold."""
+    from django.core.cache import cache
+
+    from apps.notifications.services import notify_seller, notify_staff
+
+    if not cache.add(f"low-stock:{record.pk}", 1, 6 * 3600):
+        return
+    v = record.variant
+    product = v.product
+    title = f"Low stock: {product.name}, {v.colour.name} {v.size}"
+    body = (f"Only {record.available} left of {product.name} ({product.style_code}) in {v.colour.name}, size {v.size}, "
+            f"at {record.location.name}.")
+    if product.seller_id:
+        notify_seller("seller.low_stock", product.seller, title=title, body=body + " Restock it from the Stock page.",
+                      link="/seller/pos/stock", action="Open stock")
+    else:
+        notify_staff("staff.low_stock", title=title, body=body)
 
 
 def _positive(quantity: int) -> int:

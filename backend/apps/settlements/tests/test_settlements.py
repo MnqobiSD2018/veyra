@@ -111,6 +111,7 @@ class ScenarioE(SettlementBase):
 
         payout = seller_api.post("/api/v1/seller/finance/payouts/").json()
         self.assertEqual((payout["status"], payout["amount"], payout["settlements"]), ("requested", 10.0, [sub]))
+        self.assertEqual(self.finance.notifications.filter(kind="staff.payout_request").count(), 1, "finance is told")
         pid = Payout.objects.get().pk
         # Paying needs an approved payout and the real transfer's details.
         pay = {"amount": "10.00", "method": "bank_transfer", "reference": "CBZ-TRF-5521", "paid_on": TODAY()}
@@ -122,6 +123,8 @@ class ScenarioE(SettlementBase):
         self.assertEqual(client(self.ops).post(f"/api/v1/manage/payouts/{pid}/pay/", pay, format="json").status_code, 403)
         paid = fin.post(f"/api/v1/manage/payouts/{pid}/pay/", pay, format="json").json()
         self.assertEqual((paid["status"], paid["reference"], paid["paid_by"]), ("paid", "CBZ-TRF-5521", "finance@example.com"))
+        self.assertEqual([n.title for n in alice.notifications.filter(kind="seller.payout").order_by("pk")],
+                         [f"Payout {paid['number']} {w}" for w in ["requested", "approved", "sent"]])
         b = ledger.balances()
         self.assertEqual((b[Account.CASH], b[Account.SELLER_PAYABLE], b[Account.MARKUP_REVENUE]), (D("3.00"), D("0.00"), D("3.00")))
 

@@ -8,7 +8,7 @@ export function Newsletter() {
         <Reveal><h2 className="display max-w-[14ch] text-[clamp(2.2rem,5vw,4.5rem)]">A LITTLE MORE STYLE IN YOUR INBOX.</h2></Reveal>
         <Reveal delay={0.1}>
           <p className="mb-5 max-w-md">New arrivals and early access to the sale. One or two emails a week, and you can leave whenever you like.</p>
-          <NewsletterForm />
+          <NewsletterForm source="home" />
         </Reveal>
       </div>
     </section>

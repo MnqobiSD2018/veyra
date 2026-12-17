@@ -1,71 +1,87 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
-import { campaign } from '@/data/categories';
-import { infoPages } from '@/data/info';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useParams } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { useTitle } from '@/hooks/useTitle';
+import { fallbackPage, fetchPage, useSiteContent, type ContentPage } from '@/services/content';
+import { TicketForm } from '@/pages/Support/Support';
 import { Accordion } from '@/components/common/Accordion';
-import { Button } from '@/components/common/Button';
-import { Field, TextArea } from '@/components/common/Field';
 import { Photo } from '@/components/common/Photo';
 import { Reveal } from '@/components/common/Reveal';
-import { focusFirstError } from '@/utils/scroll';
-import { isEmail } from '@/utils/validation';
 import { cn } from '@/utils/cn';
 import { NotFoundPage } from './NotFoundPage';
 
+/** Information and legal pages. VEYRA's team edits them in the admin; the shipped wording shows if the API can't be reached. */
 export default function InfoPage() {
   const { slug = '' } = useParams();
-  const page = infoPages[slug];
+  const [page, setPage] = useState<ContentPage | null | undefined>(undefined);
+  const pages = useSiteContent()?.pages ?? [];
+  useEffect(() => {
+    let live = true;
+    setPage(undefined);
+    fetchPage(slug).then((p) => live && setPage(p), (e: { status?: number }) => live && setPage(e.status === 404 ? null : fallbackPage(slug)));
+    return () => { live = false; };
+  }, [slug]);
   useTitle(page?.title);
-  if (!page) return <NotFoundPage />;
-  const faqs = page.sections.filter((s) => s.faq);
+  if (page === null) return <NotFoundPage />;
   return (
     <div className="shell pt-10 pb-24 lg:pt-16">
       <div className="grid gap-10 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-20">
         <nav aria-label="Information" className="hidden lg:block">
-          <ul className="sticky top-28">{Object.entries(infoPages).map(([k, v]) => <li key={k}><NavLink to={`/info/${k}`} className={({ isActive }) => cn('flex min-h-10 items-center', isActive ? 'font-medium' : 'text-soft hover:text-ink')}>{v.title}</NavLink></li>)}</ul>
+          <ul className="sticky top-28">{pages.map((p) => <li key={p.slug}><NavLink to={`/info/${p.slug}`} className={({ isActive }) => cn('flex min-h-10 items-center', isActive ? 'font-medium' : 'text-soft hover:text-ink')}>{p.title}</NavLink></li>)}</ul>
         </nav>
-        <div className="max-w-4xl">
-          <h1 className="display text-[clamp(2.4rem,6vw,5rem)]">{page.title}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-soft sm:text-xl">{page.intro}</p>
-          {page.image && <Reveal className="relative mt-10 aspect-[16/9] overflow-hidden bg-beige"><Photo shot={campaign.about} alt="Three models in pastel tailoring in an open field" sizes="(min-width:1024px) 60vw, 100vw" maxWidth={1920} /></Reveal>}
-          <div className="mt-10 lg:mt-14">
-            {faqs.length > 0
-              ? <div className="border-t border-line">{faqs.map((s, i) => <Accordion key={slug + s.heading} title={s.heading} defaultOpen={i === 0}><p className="max-w-2xl">{s.text}</p></Accordion>)}</div>
-              : <dl className="grid gap-x-12 gap-y-9 sm:grid-cols-2">{page.sections.map((s) => <div key={s.heading}><dt className="display text-2xl">{s.heading}</dt><dd className="mt-2 text-soft">{s.text}</dd></div>)}</dl>}
+        {!page ? <div aria-busy="true"><div className="skeleton h-16 max-w-md" /><div className="skeleton mt-6 h-6 max-w-xl" /><div className="skeleton mt-12 h-64" /></div> : (
+          <div className="max-w-4xl">
+            <h1 className="display text-[clamp(2.4rem,6vw,5rem)]">{page.title}</h1>
+            <p className="mt-4 max-w-2xl text-lg text-soft sm:text-xl">{page.intro}</p>
+            {page.photo && <Reveal className="relative mt-10 aspect-[16/9] overflow-hidden bg-beige"><Photo shot={page.photo} alt={page.photoAlt} sizes="(min-width:1024px) 60vw, 100vw" maxWidth={1920} /></Reveal>}
+            <div className="mt-10 lg:mt-14">
+              {page.layout === 'faqs'
+                ? <div className="border-t border-line">{page.faqs.map((q, i) => <Accordion key={slug + q.question} title={q.question} defaultOpen={i === 0}><p className="max-w-2xl whitespace-pre-line">{q.answer}</p></Accordion>)}</div>
+                : <dl className="grid gap-x-12 gap-y-9 sm:grid-cols-2">{page.sections.map((s) => <div key={s.heading}><dt className="display text-2xl">{s.heading}</dt><dd className="mt-2 whitespace-pre-line text-soft">{s.text}</dd></div>)}</dl>}
+            </div>
+            {page.contact && <ContactDetails contact={page.contact} />}
+            {page.contactForm && <ContactForm key={slug} />}
+            {page.updatedAt && (slug === 'terms' || slug === 'privacy') && <p className="mt-14 text-sm text-soft">Last updated {new Date(page.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>}
           </div>
-          {page.form && <ContactForm key={slug} />}
-        </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** Validates like the real thing, but is honest that no message leaves the browser. */
+function ContactDetails({ contact: c }: { contact: NonNullable<ContentPage['contact']> }) {
+  const rows = [
+    c.email && { label: 'Email', value: <a href={`mailto:${c.email}`} className="link-drawn">{c.email}</a> },
+    c.phone && { label: 'Phone', value: <a href={`tel:${c.phone.replace(/\s/g, '')}`} className="link-drawn">{c.phone}</a> },
+    c.whatsapp && { label: 'WhatsApp', value: c.whatsapp },
+    c.address && { label: 'Address', value: c.address },
+    c.hours && { label: 'Hours', value: c.hours },
+  ].filter(Boolean) as { label: string; value: React.ReactNode }[];
+  if (!rows.length) return null;
+  return <dl className="mt-12 grid max-w-2xl gap-x-8 gap-y-3 sm:grid-cols-[8rem_1fr]">{rows.map((r) => <div key={r.label} className="contents"><dt className="text-soft">{r.label}</dt><dd>{r.value}</dd></div>)}</dl>;
+}
+
+/** Opens a support conversation. Signed in, it's kept in the account; otherwise we email a private link to it. */
 function ContactForm() {
-  const [f, setF] = useState({ name: '', email: '', message: '' });
-  const [tried, setTried] = useState(false);
-  const [sent, setSent] = useState(false);
+  const { user } = useAuth();
+  const [opened, setOpened] = useState<{ number: string; link: string } | null>(null);
   const thanks = useRef<HTMLDivElement>(null);
   // The form disappears on success, so move focus to the message that replaces it.
-  useEffect(() => { if (sent) thanks.current?.focus(); }, [sent]);
-  const check = () => ({ name: f.name.trim() ? undefined : 'Enter your name.', email: isEmail(f.email) ? undefined : 'Enter an email address like name@example.com.', message: f.message.trim() ? undefined : 'Write a short message.' });
-  const errors: Partial<ReturnType<typeof check>> = tried ? check() : {};
-  const bind = (k: keyof typeof f) => ({ value: f[k], error: errors[k], onChange: (e: { target: { value: string } }) => setF((c) => ({ ...c, [k]: e.target.value })) });
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setTried(true);
-    if (Object.values(check()).some(Boolean)) return focusFirstError(e.currentTarget);
-    setSent(true);
-  };
-  if (sent) return <div ref={thanks} tabIndex={-1} role="status" className="mt-12 bg-ivory outline-none p-6 sm:p-8"><h2 className="display text-2xl">Thanks, {f.name.trim().split(' ')[0]}</h2><p className="mt-2 text-soft">The form works, but this prototype has no inbox behind it yet, so your message was not sent.</p></div>;
+  useEffect(() => { if (opened) thanks.current?.focus(); }, [opened]);
+  if (opened) {
+    return (
+      <div ref={thanks} tabIndex={-1} role="status" className="mt-12 bg-ivory p-6 outline-none sm:p-8">
+        <h2 className="display text-2xl">Thanks, we’ve got your message</h2>
+        <p className="mt-2 text-soft">Your reference is {opened.number}. A person at VEYRA will reply, usually within one working day.
+          {user ? ' You’ll find the conversation under Support in your account.' : ' We’ve emailed you a private link to the conversation; keep it to read and send replies.'}</p>
+        {user && <Link to={`/account/support/${opened.number}`} className="link-drawn mt-4 inline-block">Open the conversation</Link>}
+      </div>
+    );
+  }
   return (
-    <form onSubmit={submit} noValidate className="mt-12 grid max-w-2xl gap-4 sm:grid-cols-2">
-      <h2 className="display text-2xl sm:col-span-2">Send a message</h2>
-      <Field label="Name" autoComplete="name" {...bind('name')} />
-      <Field label="Email" type="email" autoComplete="email" {...bind('email')} />
-      <TextArea label="Message" rows={5} className="sm:col-span-2" {...bind('message')} />
-      <div><Button type="submit">Send message</Button></div>
-    </form>
+    <section className="mt-12">
+      <h2 className="display mb-5 text-2xl">Send a message</h2>
+      <TicketForm guest={!user} onOpened={(number, link) => setOpened({ number, link })} />
+    </section>
   );
 }
