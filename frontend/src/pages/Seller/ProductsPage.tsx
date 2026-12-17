@@ -7,7 +7,7 @@ import { Field } from '@/components/common/Field';
 import { Photo } from '@/components/common/Photo';
 import { plural } from '@/utils/format';
 
-/** The store's products, and how their photographs stand. Editing the listings themselves comes with the seller dashboard. */
+/** The store's products, and how their photographs stand. Listings themselves are edited under My products. */
 export default function ProductsPage() {
   useTitle('Product photos');
   const [q, setQ] = useState('');
@@ -25,7 +25,7 @@ export default function ProductsPage() {
         <Field label="Search" type="search" className="w-full sm:w-72" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or style code" />
       </div>
       {!data ? <div className="skeleton mt-8 h-64" /> : !data.length ? (
-        <p className="mt-16 text-center text-soft">{query ? 'No products match.' : 'You have no products yet. Until your full seller dashboard arrives, VEYRA adds your listings with you.'}</p>
+        <p className="mt-16 text-center text-soft">{query ? 'No products match.' : 'You have no products yet. Add one under My products, then come back to add its photos.'}</p>
       ) : (
         <ul className="mt-8 divide-y divide-line border-y border-line">
           {data.map((p) => {

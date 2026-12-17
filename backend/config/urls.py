@@ -14,6 +14,7 @@ from apps.payments import api as payments_api
 from apps.pos import api as pos_api
 from apps.settlements import api as settlements_api
 from apps.sellers import api as sellers_api
+from apps.sellers import dashboard_api as seller_dashboard
 from apps.imaging import api as imaging_api
 from apps.dollar_deals import api as deals_api
 from apps.promotions import api as promotions_api
@@ -64,6 +65,7 @@ finance_router.register("settlements", settlements_api.SellerSettlementViewSet, 
 finance_router.register("payouts", settlements_api.SellerPayoutViewSet, basename="seller-payout")
 photo_router = SimpleRouter()
 photo_router.register("products", imaging_api.SellerProductPhotoViewSet, basename="seller-product-photos")
+photo_router.register("listings", seller_dashboard.ListingViewSet, basename="seller-listing")
 photo_router.register("deals", deals_api.SellerDealViewSet, basename="seller-deal")
 review_router = SimpleRouter()
 review_router.register("reviews", reviews_api.MyReviewViewSet, basename="my-review")
@@ -108,6 +110,12 @@ api_v1 = [
     path("seller-application/documents/", sellers_api.ApplicationDocumentView.as_view(), name="seller-application-documents"),
     path("seller-application/documents/<int:pk>/", sellers_api.ApplicationDocumentDeleteView.as_view(), name="seller-application-document"),
     path("seller-application/documents/<int:pk>/file/", sellers_api.ApplicantDocumentView.as_view(), name="seller-application-document-file"),
+    path("seller/overview/", seller_dashboard.OverviewView.as_view(), name="seller-overview"),
+    path("seller/analytics/", seller_dashboard.AnalyticsView.as_view(), name="seller-analytics"),
+    path("seller/earnings/", seller_dashboard.EarningsView.as_view(), name="seller-earnings"),
+    path("seller/reviews/", seller_dashboard.ReviewsView.as_view(), name="seller-reviews"),
+    path("seller/promotions/", seller_dashboard.PromotionsView.as_view(), name="seller-promotions"),
+    path("seller/settings/", seller_dashboard.StoreSettingsView.as_view(), name="seller-settings"),
     path("seller/", include(photo_router.urls)),
     path("seller/", include(orders_urls.seller_urls)),
     path("seller/store/", include(store_router.urls)),

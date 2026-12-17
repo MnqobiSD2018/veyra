@@ -75,9 +75,9 @@ class WorkflowTests(TestCase):
         with self.assertRaises(catalogue.IncompleteProduct):
             catalogue.transition(self.product, "publish", self.admin)  # pricing is reviewed separately
 
-        s.approve(req, self.admin, "percent", "30")
-        catalogue.transition(self.product, "publish", self.admin)
+        s.approve(req, self.admin, "percent", "30")  # both reviews done: a seller's product goes on sale by itself
         self.product.refresh_from_db()
+        self.assertEqual(self.product.status, "published")
         self.assertEqual(self.product.price, D("13.00"))
 
         card = self.client.get(f"/api/v1/catalogue/products/?ids={self.product.pk}").json()["results"][0]

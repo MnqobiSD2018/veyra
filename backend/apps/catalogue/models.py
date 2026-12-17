@@ -151,6 +151,19 @@ class Product(TimeStampedModel):
     measurement_unit = models.CharField(max_length=2, choices=MeasurementUnit.choices, default=MeasurementUnit.CM,
                                         help_text="How this product's own measurements are shown.")
 
+    # Set by the seller in the listing form (Step 13).
+    tags = models.JSONField(default=list, blank=True, help_text='Search words, e.g. ["linen", "summer"].')
+    cost_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0"))],
+                                     help_text="What the piece costs the seller. Private to the seller's own analytics.")
+    weight_g = models.PositiveIntegerField("weight (g)", null=True, blank=True)
+    package_length_cm = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
+    package_width_cm = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
+    package_height_cm = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
+    draft_supplier_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, editable=False,
+                                               help_text="Supplier price entered on a draft; sent to Pricing when it is first submitted.")
+    dispatch_days = models.PositiveSmallIntegerField(default=2, help_text="Working days the seller needs to prepare an order.")
+    fulfilment_note = models.CharField(max_length=300, blank=True, help_text="Anything the seller wants VEYRA to know about fulfilling it.")
+
     status = models.CharField(max_length=10, choices=ProductStatus.choices, default=ProductStatus.DRAFT, db_index=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
@@ -230,6 +243,8 @@ class ProductVariant(models.Model):
     size = models.CharField(max_length=20)
     size_position = models.PositiveSmallIntegerField(default=0)
     sku = models.CharField(max_length=40, unique=True)
+    planned_stock = models.PositiveIntegerField(null=True, blank=True, editable=False,
+                                                help_text="Stock entered on a draft listing; written to inventory when it is first submitted.")
 
     class Meta:
         ordering = ["colour__position", "size_position"]
@@ -288,3 +303,30 @@ class CollectionItem(models.Model):
     class Meta:
         ordering = ["position", "id"]
         constraints = [models.UniqueConstraint(fields=["collection", "product"], name="unique_collection_item")]
+
+
+class LowRiskChange(models.TextChoices):
+    DESCRIPTION = "description", "Description and material"
+    TAGS = "tags", "Search tags"
+    SHIPPING = "shipping", "Weight, package and dispatch time"
+    MEASUREMENTS = "measurements", "Measurements and size chart"
+    STOCK_SIZES = "sizes", "New sizes of an existing colour"
+
+
+class ListingRules(models.Model):
+    """Which low-risk edits send a live product back for review. Changes to the name, brand, category, department,
+    type or colours always do; photos and prices have their own reviews. One row."""
+
+    review_low_risk = models.JSONField(default=list, blank=True,
+                                       help_text="Codes from LowRiskChange that need review again: " + ", ".join(LowRiskChange.values))
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "listing rules"
+
+    @classmethod
+    def current(cls) -> "ListingRules":
+        return cls.objects.order_by("pk").first() or cls.objects.create()
+
+    def needs_review(self, change: str) -> bool:
+        return change in (self.review_low_risk or [])

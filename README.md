@@ -139,7 +139,7 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 ## Selling on VEYRA
 
 - Anyone with a VEYRA account (email and password, or Google) can apply at `/sell`: store name and description, phone, business type (individual or registered business with its name and number), location, and documents (national ID or passport; certificate of incorporation for registered businesses; optionally tax clearance and proof of address). The email address must be verified before sending.
-- Applicants stay customers until VEYRA approves them. Staff with seller rights decide at `/api/v1/manage/sellers/` (approve, reject with a reason, suspend with a reason, reinstate); the applicant is emailed each time and can fix and resend a rejected application. The seller dashboard for staff arrives in Step 14.
+- Applicants stay customers until VEYRA approves them. Staff with seller rights decide at `/api/v1/manage/sellers/` (approve, reject with a reason, suspend with a reason, reinstate); the applicant is emailed each time and can fix and resend a rejected application. The staff screens for this arrive in Step 14.
 - Documents are checked by their content (PDF, JPEG or PNG, up to 10 MB), stored outside the public media folder (`PRIVATE_MEDIA_ROOT`) and opened only by the applicant or staff with seller rights; every staff opening is recorded.
 - A suspended store's products leave the shop, its till, orders and payouts close, and settlements can't be paid until it is reinstated.
 
@@ -170,6 +170,14 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 - **Site content** is edited in the Django admin under *Site content* without touching React: announcement bar, homepage hero, banners (the editorial banner and promotion strips), the seven "Shop by category" tiles, FAQs, the information and legal pages (each save keeps a numbered copy), contact details and newsletter sign-ups. Hero, banners and announcements can be scheduled. Photos are uploaded in the same forms (JPEG, PNG or WebP, at least 1200 pixels wide) and saved as WebP at four widths. The site shows the content it shipped with if the API can't be reached. Product collections are managed in the catalogue.
 - The site's content is cached for a minute per server process, so an edit can take up to a minute to reach every visitor.
 - **Newsletter**: sign-ups are confirmed by email before they count (double opt-in) and can be withdrawn. VEYRA has no newsletter sender yet; the confirmed list is in the admin.
+
+## Seller dashboard
+
+- Approved sellers and their staff work at `/seller`: a sidebar groups the store (overview, sales analytics, earnings, settlements and payouts), products (my products, photos, inventory, reviews, promotions, $2 Edit), selling (online orders, the POS till and its transactions, takings) and team and settings. Each role sees only what it may use; money is the owner's.
+- **Online and in-store figures are always separate.** Online customers pay VEYRA, which owes the seller the supplier price; in-store customers pay the seller at the till. Totals of units say how many were online and in store.
+- **Listings** (`/seller/listings`): a seller creates a product in one form (basic information, pricing, photos, colours, sizes and measurements, stock per colour and size, shipping). New listings are drafts; on first submission their stock goes into Inventory and their supplier price into Pricing. A product goes on sale by itself once staff approve both it and its price. Sellers never set the customer's price.
+- Editing a live product sends it back for review when its name, brand, category, department, type or colours change. Which smaller changes (description, tags, shipping, measurements, new sizes) also need review is set in the Django admin under *Catalogue → Listing rules*.
+- API: `/api/v1/seller/overview/`, `analytics/?period=7d|30d|90d|365d`, `earnings/`, `reviews/`, `promotions/`, `settings/`, and `listings/` (list, create, read, update, `options/`, and `submit`, `archive`, `publish`, `return_to_draft`).
 
 ## What is still simulated
 

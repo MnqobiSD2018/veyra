@@ -21,6 +21,14 @@ const ApplyToSellPage = lazy(() => import('@/pages/Sell/SellPage'));
 const SellerProductsPage = lazy(() => import('@/pages/Seller/ProductsPage'));
 const SellerPhotosPage = lazy(() => import('@/pages/Seller/PhotosPage'));
 const SellerDealsPage = lazy(() => import('@/pages/Seller/DealsPage'));
+const SellerOverview = lazy(() => import('@/pages/Seller/OverviewPage'));
+const SellerListings = lazy(() => import('@/pages/Seller/ListingsPage'));
+const SellerListingForm = lazy(() => import('@/pages/Seller/ListingForm'));
+const SellerAnalytics = lazy(() => import('@/pages/Seller/AnalyticsPage'));
+const SellerEarnings = lazy(() => import('@/pages/Seller/StorePages').then((m) => ({ default: m.EarningsPage })));
+const SellerReviews = lazy(() => import('@/pages/Seller/StorePages').then((m) => ({ default: m.ReviewsPage })));
+const SellerPromotions = lazy(() => import('@/pages/Seller/StorePages').then((m) => ({ default: m.PromotionsPage })));
+const SellerSettings = lazy(() => import('@/pages/Seller/StorePages').then((m) => ({ default: m.SettingsPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/Auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/Auth/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/pages/Auth/VerifyEmailPage'));
@@ -65,6 +73,15 @@ export const router = createBrowserRouter([
     element: <Suspense fallback={null}><PosLayout /></Suspense>,
     errorElement: <ErrorPage />,
     children: [
+      { path: 'overview', element: <SellerOverview /> },
+      { path: 'listings', element: <SellerListings /> },
+      { path: 'listings/new', element: <SellerListingForm /> },
+      { path: 'listings/:id', element: <SellerListingForm /> },
+      { path: 'analytics', element: <SellerAnalytics /> },
+      { path: 'earnings', element: <SellerEarnings /> },
+      { path: 'reviews', element: <SellerReviews /> },
+      { path: 'promotions', element: <SellerPromotions /> },
+      { path: 'settings', element: <SellerSettings /> },
       { path: 'pos', element: <SellPage /> },
       { path: 'pos/sales', element: <SalesPage /> },
       { path: 'pos/sales/:number', element: <SaleDetail /> },

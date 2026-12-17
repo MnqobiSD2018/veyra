@@ -51,13 +51,13 @@ export default function PhotosPage() {
       <aside className="space-y-6 self-start bg-ivory p-6 text-sm lg:sticky lg:top-20">
         <div><h2 className="display text-xl">How VEYRA frames it</h2><p className="mt-1">{product.rule}. Every photo becomes 3:4 for the shop. The piece itself is never retouched or recoloured.</p></div>
         <div><h2 className="display text-xl">Good photos</h2><ul className="mt-2 list-disc space-y-1.5 pl-4">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul></div>
-        <p className="text-soft">Each photo is checked by a person before it’s in the shop. JPEG, PNG or WebP, up to 20 MB.</p>
+        <p className="text-soft">Each photo is checked by a person before it’s in the shop. JPEG, PNG or WebP, up to 20 MB. Drag photos to reorder them; the first is the main photo.</p>
       </aside>
     </div>
   );
 }
 
-function ColourPhotos({ product, colour, onChange, onUploaded }: { product: ProductPhotos; colour: PhotoColour; onChange: (p: ProductPhotos) => void; onUploaded: () => void }) {
+export function ColourPhotos({ product, colour, onChange, onUploaded }: { product: ProductPhotos; colour: PhotoColour; onChange: (p: ProductPhotos) => void; onUploaded: () => void }) {
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
@@ -80,12 +80,23 @@ function ColourPhotos({ product, colour, onChange, onUploaded }: { product: Prod
   const act = async (fn: () => Promise<ProductPhotos>) => {
     try { onChange(await fn()); } catch (err) { toast(err instanceof ApiError ? err.message : 'That didn’t work. Please try again.'); }
   };
+  const reorder = (order: number[]) => void act(() => photosApi.reorder(product.id, colour.id, order));
   const move = (p: PhotoT, by: number) => {
     const order = photos.map((x) => x.id);
     const i = order.indexOf(p.id);
     [order[i], order[i + by]] = [order[i + by], order[i]];
-    void act(() => photosApi.reorder(product.id, colour.id, order));
+    reorder(order);
   };
+  // Drag a photo onto another to put it in that place. The first photo is the main one.
+  const [dragging, setDragging] = useState<number | null>(null);
+  const dropOn = (target: number) => {
+    if (dragging === null || dragging === target) return setDragging(null);
+    const order = photos.map((x) => x.id).filter((x) => x !== dragging);
+    order.splice(order.indexOf(target) + (photos.findIndex((x) => x.id === dragging) < photos.findIndex((x) => x.id === target) ? 1 : 0), 0, dragging);
+    setDragging(null);
+    reorder(order);
+  };
+  const makeMain = (p: PhotoT) => reorder([p.id, ...photos.map((x) => x.id).filter((x) => x !== p.id)]);
 
   return (
     <section aria-labelledby={`colour-${colour.id}`}>
@@ -95,20 +106,24 @@ function ColourPhotos({ product, colour, onChange, onUploaded }: { product: Prod
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
         {photos.map((p, i) => (
-          <li key={p.id} className="text-sm">
-            <div className="relative aspect-[3/4] overflow-hidden bg-beige">
+          <li key={p.id} className={cn('text-sm', dragging === p.id && 'opacity-40')} draggable={photos.length > 1}
+            onDragStart={(e) => { setDragging(p.id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragging(null)}
+            onDragOver={(e) => { if (dragging !== null) e.preventDefault(); }} onDrop={(e) => { if (dragging !== null) { e.preventDefault(); e.stopPropagation(); dropOn(p.id); } }}>
+            <div className={cn('relative aspect-[3/4] overflow-hidden bg-beige', photos.length > 1 && 'cursor-grab')}>
               {p.preview ? <Photo shot={p.preview} alt={`${colour.name}, photo ${i + 1}`} ratio="3:4" sizes="240px" maxWidth={828} />
                 : <span className="absolute inset-0 grid place-items-center p-4 text-center text-soft">{BUSY.has(p.status) ? <LoaderCircle className="animate-spin" /> : 'No preview'}</span>}
               <span className={cn('absolute left-2 top-2 px-1.5 py-0.5 text-[0.65rem] uppercase tracking-wide', p.status === 'approved' ? 'bg-paper text-ink' : p.status === 'rejected' ? 'bg-sale text-paper' : 'bg-ink text-paper')}>
                 {p.status === 'approved' ? 'In the shop' : p.status === 'pending_moderation' ? 'Being checked' : p.status === 'failed' ? 'Being checked' : p.statusLabel}
               </span>
+              {i === 0 && <span className="absolute bottom-2 left-2 bg-paper px-1.5 py-0.5 text-[0.65rem] uppercase tracking-wide">Main photo</span>}
             </div>
-            {p.status === 'rejected' && <p className="mt-2"><strong>{p.rejectionLabel}.</strong> {p.rejectionNote}</p>}
+            {p.status === 'rejected' && <p className="mt-2"><strong>{p.rejectionLabel}.</strong> {p.rejectionNote} <span className="text-soft">Remove it and add a better one.</span></p>}
             {p.status !== 'rejected' && p.checks.filter((c) => c.level === 'warning').map((c) => <p key={c.key} className="mt-2 text-soft">{c.message}</p>)}
             {p.live && p.status !== 'approved' && <p className="mt-2 text-soft">The earlier version stays in the shop meanwhile.</p>}
             <div className="mt-2 flex items-center gap-1">
               <button type="button" aria-label="Move earlier" disabled={i === 0} onClick={() => move(p, -1)} className="grid size-9 place-items-center hover:bg-ivory disabled:opacity-30"><ArrowLeft size={16} /></button>
               <button type="button" aria-label="Move later" disabled={i === photos.length - 1} onClick={() => move(p, 1)} className="grid size-9 place-items-center hover:bg-ivory disabled:opacity-30"><ArrowRight size={16} /></button>
+              {i > 0 && <button type="button" onClick={() => makeMain(p)} className="link-drawn ml-1 text-xs">Make main</button>}
               <button type="button" aria-label="Remove photo" onClick={() => { if (window.confirm('Remove this photo from the product?')) void act(() => photosApi.remove(product.id, p.id)); }}
                 className="ml-auto grid size-9 place-items-center hover:bg-ivory"><Trash2 size={16} strokeWidth={1.5} /></button>
             </div>

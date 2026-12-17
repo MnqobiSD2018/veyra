@@ -65,11 +65,20 @@ export const storeApi = {
   update: (id: number, body: { role?: StoreMember['role']; isActive?: boolean }) => api.patch<StoreMember>(`seller/store/staff/${id}/`, body),
   stock: (query: { q?: string; low?: 1; page?: number }) => api.get<Page<StockRow>>('seller/store/inventory/', query),
   restock: (id: number, quantity: number, reference: string) => api.post<StockRow>(`seller/store/inventory/${id}/restock/`, { quantity, reference }),
+  adjust: (id: number, quantityChange: number, reason: AdjustReason, note: string) =>
+    api.post<StockRow>(`seller/store/inventory/${id}/adjust/`, { quantityChange, reason, note }),
+  history: (record: number, page = 1) => api.get<Page<StockMovement>>('seller/store/inventory/movements/', { record, page }),
 };
+
+export type AdjustReason = 'count_correction' | 'damaged' | 'lost' | 'supplier_discrepancy' | 'returned' | 'other';
+export interface StockMovement {
+  id: number; createdAt: string; type: string; typeLabel: string; bucket: string; product: string; sku: string; location: string;
+  quantityChange: number; previousQuantity: number; newQuantity: number; reason: string; reference: string; user: string | null;
+}
 
 export const CAN = {
   sell: 'pos.sell', allSales: 'pos.history_all', reverse: 'pos.reverse', reports: 'pos.reports',
-  stock: 'inventory.view', stockManage: 'inventory.manage', staff: 'staff.manage', orders: 'orders.fulfil', finance: 'finance.view', products: 'products.manage', deals: 'deals.submit',
+  stock: 'inventory.view', stockManage: 'inventory.manage', staff: 'staff.manage', orders: 'orders.fulfil', finance: 'finance.view', products: 'products.manage', deals: 'deals.submit', settings: 'store.settings',
 } as const;
 
 /** Today in the shop's own calendar, as YYYY-MM-DD. */

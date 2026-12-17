@@ -53,13 +53,20 @@ def allowed_actions(product: Product) -> list[str]:
     return [a for a, (sources, _) in TRANSITIONS.items() if product.status in sources]
 
 
-def missing_for_review(product: Product) -> list[str]:
-    """What a product still needs before anyone can review it."""
+def missing_for_review(product: Product, *, waiting_photos_count: bool = False) -> list[str]:
+    """What a product still needs before anyone can review it. When a seller submits, photos still being processed or
+    reviewed count, because staff review them together with the product; approving needs approved photos."""
+    from apps.imaging.models import PhotoStatus
+
     problems = []
     colours = list(product.colours.all())
+    waiting = set()
+    if waiting_photos_count:
+        waiting = set(product.photos.exclude(status__in=[PhotoStatus.REJECTED, PhotoStatus.REMOVED, PhotoStatus.FAILED])
+                      .values_list("colour_id", flat=True))
     if not colours:
         problems.append("Add at least one colour.")
-    elif any(not c.images.exists() for c in colours):
+    elif any(not c.images.exists() and c.pk not in waiting for c in colours):
         problems.append("Every colour needs at least one photograph.")
     if not product.variants.exists():
         problems.append("Add at least one size.")
@@ -77,7 +84,7 @@ def transition(product: Product, action: str, actor, note: str = "") -> Product:
     if action == "reject" and not note.strip():
         raise IncompleteProduct("Say why the product was rejected, so it can be fixed.")
     if action in {"submit", "approve", "publish"}:
-        problems = missing_for_review(product)
+        problems = missing_for_review(product, waiting_photos_count=action == "submit")
         if problems:
             raise IncompleteProduct(" ".join(problems))
     # Product review and pricing review are separate; a product goes on sale only when both are done.
@@ -99,8 +106,42 @@ def transition(product: Product, action: str, actor, note: str = "") -> Product:
         product.archived_at = now
     product.save()
     log.info("product %s %s by user %s", product.style_code, _past(action), getattr(actor, "pk", None))
+    if action == "submit":
+        _commit_draft(product, actor)
     _tell(product, action, note.strip())
+    if action == "approve":
+        publish_if_ready(product, actor)
     return product
+
+
+def _commit_draft(product: Product, actor) -> None:
+    """A listing's first submission puts the stock it was created with into inventory and its supplier price to Pricing."""
+    from apps.inventory import services as inventory
+    from apps.pricing import services as pricing
+
+    for v in product.variants.filter(planned_stock__isnull=False):
+        inventory.set_initial_stock(inventory.record_for(v), v.planned_stock, actor, reason="Stock entered on the listing")
+        v.planned_stock = None
+        v.save(update_fields=["planned_stock"])
+    if product.draft_supplier_price is not None:
+        pricing.submit_supplier_price(product, product.draft_supplier_price, actor)
+        Product.objects.filter(pk=product.pk).update(draft_supplier_price=None)
+        product.draft_supplier_price = None
+
+
+def publish_if_ready(product: Product, actor) -> bool:
+    """A seller's product goes on sale as soon as both the product and its price are approved."""
+    product.refresh_from_db()
+    if (product.seller_id and product.status == S.APPROVED
+            and ProductPricing.objects.filter(product=product, status=PricingStatus.APPROVED).exists()):
+        try:
+            with transaction.atomic():
+                transition(product, "publish", actor)
+        except (IncompleteProduct, TransitionNotAllowed) as e:  # e.g. the store was suspended meanwhile: it stays approved
+            log.info("product %s approved but not published: %s", product.style_code, e)
+            return False
+        return True
+    return False
 
 
 def _tell(product: Product, action: str, note: str) -> None:

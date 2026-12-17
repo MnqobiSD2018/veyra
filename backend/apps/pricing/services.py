@@ -200,6 +200,9 @@ def _put_in_force(req: PriceRequest) -> None:
     Product.objects.filter(pk=req.product_id).update(price=req.final_retail, compare_at_price=req.compare_at_price)
     _history(pricing, PriceHistory.Event.APPROVED, req.reviewed_by, req.override_reason or req.review_note, request=req)
     log.info("price %s in force for product %s", req.final_retail, req.product_id)
+    from apps.catalogue.services import publish_if_ready
+
+    publish_if_ready(Product.objects.get(pk=req.product_id), req.reviewed_by)
 
 
 def _history(pricing: ProductPricing, event: str, user, reason: str = "", request=None) -> PriceHistory:

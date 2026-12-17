@@ -1,8 +1,9 @@
+from django import forms
 from django.contrib import admin, messages
 from rest_framework.exceptions import APIException
 
 from . import services
-from .models import (Brand, Category, Collection, CollectionItem, Product, ProductColour, ProductImage, ProductMeasurement,
+from .models import (Brand, ListingRules, LowRiskChange, Category, Collection, CollectionItem, Product, ProductColour, ProductImage, ProductMeasurement,
                      ProductVariant, SizeChart)
 
 
@@ -104,3 +105,24 @@ class CollectionAdmin(admin.ModelAdmin):
     list_display = ["title", "slug", "is_listed", "position", "is_seed"]
     prepopulated_fields = {"slug": ["title"]}
     inlines = [CollectionItemInline]
+
+
+class ListingRulesForm(forms.ModelForm):
+    review_low_risk = forms.MultipleChoiceField(choices=LowRiskChange.choices, required=False, widget=forms.CheckboxSelectMultiple,
+                                                label="These low-risk edits send a live product back for review",
+                                                help_text="Changes to the name, brand, category, department, type or colours always do.")
+
+    class Meta:
+        model = ListingRules
+        fields = ["review_low_risk"]
+
+
+@admin.register(ListingRules)
+class ListingRulesAdmin(admin.ModelAdmin):
+    form = ListingRulesForm
+
+    def has_add_permission(self, request):
+        return not ListingRules.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
