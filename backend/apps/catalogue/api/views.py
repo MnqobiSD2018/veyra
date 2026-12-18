@@ -76,7 +76,13 @@ class ProductDetailView(APIView):
 
     @extend_schema(responses=ProductDetailSerializer)
     def get(self, request, slug):
-        return Response(ProductDetailSerializer(visible_product(request, slug), context={"request": request}).data)
+        product = visible_product(request, slug)
+        u = request.user
+        if product.status == ProductStatus.PUBLISHED and getattr(u, "account_type", None) != "staff" and not (u.is_authenticated and u.pk == product.seller_id):
+            from ..models import ProductViewDay
+
+            ProductViewDay.count(product.pk)
+        return Response(ProductDetailSerializer(product, context={"request": request}).data)
 
 
 class RecommendationsView(APIView):

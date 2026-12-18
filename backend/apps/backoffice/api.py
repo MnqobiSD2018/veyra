@@ -2,11 +2,13 @@
 dashboard shows each person only the sections their roles allow."""
 
 from django.db.models import Count, Max, Q, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -15,13 +17,15 @@ from apps.accounts.permissions import HasCapability, IsStaff
 from apps.accounts.roles import ROLE_CAPABILITIES, AccountType, Capability, StaffRole
 from apps.audit import services as audit
 from apps.audit.models import AuditEntry, Category
-from apps.catalogue.models import ListingRules, LowRiskChange
+from apps.catalogue.models import Category as ProductCategory
+from apps.catalogue.models import ListingRules, LowRiskChange, Product
 from apps.orders.models import Order, OrderStatus
+from apps.payments.models import Payment
 from apps.reviews.models import Review
 from apps.sellers.models import SellerProfile
 from apps.support.models import Ticket
 
-from . import figures, services
+from . import analytics, figures, reports, services
 
 C = Capability
 Dict = serializers.DictField
@@ -417,3 +421,96 @@ class OrderStatusesView(APIView):
     @extend_schema(responses=inline_serializer("AdminOrderStatuses", {"statuses": List(child=Dict())}))
     def get(self, request):
         return Response({"statuses": [{"value": v, "label": label} for v, label in OrderStatus.choices]})
+
+
+# ------------------------------------------------------------------ analytics and reports (Step 15: Parts 4, 13 and 34)
+
+RANGE_PARAMS = [OpenApiParameter("period", str, enum=[*analytics.PRESETS, "mtd", "ytd", "custom"]),
+                OpenApiParameter("start", str, description="YYYY-MM-DD, with period=custom"),
+                OpenApiParameter("end", str, description="YYYY-MM-DD, with period=custom"),
+                OpenApiParameter("interval", str, enum=list(analytics.INTERVALS)),
+                OpenApiParameter("seller", int), OpenApiParameter("category", int), OpenApiParameter("product", int),
+                OpenApiParameter("order_status", str, enum=list(OrderStatus.values)),
+                OpenApiParameter("payment_status", str, enum=list(Payment.Status.values))]
+
+
+class AnalyticsView(APIView):
+    """Charts for one section. Money is left out for staff without finance access."""
+
+    permission_classes = [HasCapability(C.REPORTS_VIEW)]
+
+    @extend_schema(parameters=RANGE_PARAMS, responses=inline_serializer("AdminAnalytics", {
+        "section": serializers.CharField(), "finance": serializers.BooleanField(), "range": Dict(), "totals": Dict(required=False),
+        "series": List(child=Dict(), required=False)}))
+    def get(self, request, section):
+        fn = analytics.SECTIONS.get(section)
+        if not fn:
+            raise NotFound(f"No section {section}. Use one of {', '.join(analytics.SECTIONS)}.")
+        finance = request.user.has_capability(C.FINANCE_VIEW)
+        data = fn(analytics.parse_range(request.query_params), analytics.Filters.parse(request.query_params), finance)
+        return Response({"section": section, "finance": finance, **(data if finance else analytics.strip_money(data))})
+
+
+class AnalyticsOptionsView(APIView):
+    """What the filters can be set to, and which reports this person may open."""
+
+    permission_classes = [HasCapability(C.REPORTS_VIEW)]
+
+    @extend_schema(parameters=[OpenApiParameter("q", str, description="Find products by name or style code")],
+                   responses=inline_serializer("AdminAnalyticsOptions", {
+                       "sellers": List(child=Dict()), "categories": List(child=Dict()), "order_statuses": List(child=Dict()),
+                       "payment_statuses": List(child=Dict()), "finance": serializers.BooleanField(), "reports": List(child=Dict()),
+                       "products": List(child=Dict(), required=False)}))
+    def get(self, request):
+        q = request.query_params.get("q", "").strip()
+        if q:
+            found = Product.objects.filter(Q(name__icontains=q) | Q(style_code__icontains=q)).order_by("name")[:12]
+            return Response({"products": [{"id": p.pk, "name": p.name, "style_code": p.style_code} for p in found]})
+        cats = ProductCategory.objects.select_related("parent").order_by("group", "parent__name", "name")
+        return Response({
+            "sellers": [{"id": s.user_id, "name": s.store_name, "status": s.status}
+                        for s in SellerProfile.objects.filter(approved_at__isnull=False).order_by("store_name")],
+            "categories": [{"id": c.pk, "name": f"{c.parent.name} › {c.name}" if c.parent_id else c.name, "group": c.get_group_display()} for c in cats],
+            "order_statuses": [{"value": v, "label": l} for v, l in OrderStatus.choices],
+            "payment_statuses": [{"value": v, "label": l} for v, l in Payment.Status.choices],
+            "finance": request.user.has_capability(C.FINANCE_VIEW),
+            "reports": [{"key": r.key, "title": r.title, "description": r.description, "filters": list(r.filters)}
+                        for r in reports.REPORTS.values() if reports.allowed(r, request.user)],
+        })
+
+
+class ReportView(APIView):
+    """A report as a table (first 200 rows), or the whole of it as a file with ?file=csv|xlsx|pdf. Every file made is logged."""
+
+    permission_classes = [HasCapability(C.REPORTS_VIEW)]
+    PREVIEW_ROWS = 200
+
+    @extend_schema(parameters=[*RANGE_PARAMS, OpenApiParameter("file", str, enum=list(reports.FORMATS))],
+                   responses=inline_serializer("AdminReport", {
+                       "key": serializers.CharField(), "title": serializers.CharField(), "description": serializers.CharField(),
+                       "range": Dict(), "columns": List(child=Dict()), "count": serializers.IntegerField(), "rows": List(child=Dict()),
+                       "totals": Dict(allow_null=True)}))
+    def get(self, request, key):
+        report = reports.REPORTS.get(key)
+        if not report:
+            raise NotFound("No such report.")
+        if not reports.allowed(report, request.user):
+            raise PermissionDenied("Your role can't open this report.")
+        rng, f = analytics.parse_range(request.query_params), analytics.Filters.parse(request.query_params)
+        kind = request.query_params.get("file")
+        if not kind:
+            return Response(reports.build(report, request.user, rng, f, limit=self.PREVIEW_ROWS))
+        if kind not in reports.FORMATS:
+            raise NotFound("Use file=csv, xlsx or pdf.")
+        data = reports.build(report, request.user, rng, f)
+        write, content_type = reports.FORMATS[kind]
+        body = write(data)
+        name = f"veyra-{report.key}-{rng.start}-to-{rng.end}.{kind}"
+        used = {k: v for k, v in request.query_params.items() if k != "file" and v}
+        audit.record(request.user, "report.export", f"Exported the {report.title.lower()} report ({kind.upper()}, {data['count']} rows)",
+                     category=Category.ACCESS, area="reports", target_type="report", target_id=report.key,
+                     data={"filters": used, "rows": data["count"], "format": kind}, request=request, status_code=200)
+        response = HttpResponse(body, content_type=content_type)
+        response["Content-Disposition"] = f'attachment; filename="{name}"'
+        response["Cache-Control"] = "no-store"
+        return response

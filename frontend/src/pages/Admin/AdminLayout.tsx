@@ -17,6 +17,13 @@ export const CAP = {
   staff: 'staff.manage', settings: 'settings.manage', audit: 'audit.view',
 } as const;
 
+/** Tabs of the Reports and analytics section. */
+export const REPORT_NAV = [
+  { to: '/admin/reports', label: 'Analytics' },
+  { to: '/admin/reports/exports', label: 'Reports and exports' },
+  { to: '/admin/reports/pos', label: 'In-store (POS)' },
+];
+
 interface Item { to: string; label: string; any: string[]; children?: Item[] }
 /** The 17 sections of Part 4, with the pages they hold. Each person sees what their roles allow. */
 const SECTIONS: Item[] = [

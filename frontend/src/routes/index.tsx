@@ -93,7 +93,10 @@ const AdminCategories = lazy(ops);
 const AdminInventory = lazy(() => ops().then((m) => ({ default: m.InventoryPage })));
 const AdminSupport = lazy(() => ops().then((m) => ({ default: m.SupportPage })));
 const AdminDisputes = lazy(() => ops().then((m) => ({ default: m.DisputesPage })));
-const AdminReports = lazy(() => ops().then((m) => ({ default: m.ReportsPage })));
+const AdminPosReport = lazy(() => ops().then((m) => ({ default: m.PosReportPage })));
+const analytics = () => import('@/pages/Admin/AnalyticsPages');
+const AdminAnalytics = lazy(analytics);
+const AdminExports = lazy(() => analytics().then((m) => ({ default: m.ExportsPage })));
 const AdminSettings = lazy(() => ops().then((m) => ({ default: m.SettingsPage })));
 const AdminAudit = lazy(() => ops().then((m) => ({ default: m.AuditPage })));
 
@@ -133,7 +136,9 @@ export const router = createBrowserRouter([
       { path: 'inventory', element: <AdminInventory /> },
       { path: 'support', element: <AdminSupport /> },
       { path: 'support/disputes', element: <AdminDisputes /> },
-      { path: 'reports', element: <AdminReports /> },
+      { path: 'reports', element: <AdminAnalytics /> },
+      { path: 'reports/exports', element: <AdminExports /> },
+      { path: 'reports/pos', element: <AdminPosReport /> },
       { path: 'content', element: <AdminContent /> },
       { path: 'staff', element: <AdminStaff /> },
       { path: 'settings', element: <AdminSettings /> },

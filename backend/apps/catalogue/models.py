@@ -330,3 +330,26 @@ class ListingRules(models.Model):
 
     def needs_review(self, change: str) -> bool:
         return change in (self.review_low_risk or [])
+
+
+class ProductViewDay(models.Model):
+    """How many times a product page was opened on one day, for the most-viewed report. Staff and the seller's own visits are not counted."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="view_days")
+    date = models.DateField(db_index=True)
+    views = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-date"]
+        constraints = [models.UniqueConstraint(fields=["product", "date"], name="one_view_count_per_product_day")]
+
+    @classmethod
+    def count(cls, product_id: int) -> None:
+        from django.db.models import F
+        from django.utils import timezone
+
+        today = timezone.localdate()
+        if not cls.objects.filter(product_id=product_id, date=today).update(views=F("views") + 1):
+            obj, created = cls.objects.get_or_create(product_id=product_id, date=today, defaults={"views": 1})
+            if not created:
+                cls.objects.filter(pk=obj.pk).update(views=F("views") + 1)

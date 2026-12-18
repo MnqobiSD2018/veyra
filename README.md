@@ -183,9 +183,18 @@ The dev server forwards `/api` to Django on port 8000, so the two run as one sit
 
 - Staff work at `/admin` (also linked from their account menu). The sidebar has the 17 sections of the specification; each person sees only what their roles allow, and the server checks every call. Pricing approvals sit under Product management and the fulfilment monitor under Order management.
 - Permissions come from roles (`backend/apps/accounts/roles.py`), not from settings per person. A Super Admin invites staff by email (they set their own password from the link), changes roles, suspends and reactivates. Nobody can change their own roles or suspend themselves, and the last active Super Admin can't be removed.
-- Online and in-store (POS) figures are kept apart everywhere. Fuller charts and CSV, Excel and PDF exports come in Step 15.
+- Online and in-store (POS) figures are kept apart everywhere.
 - **Audit log** (Security and audit logs): every successful staff change through `/api/v1/manage/` and the Django admin, sensitive reads (seller documents, original photos, full payout numbers), refused attempts, staff sign-ins and password changes, and failed or suspended sign-ins. Passwords, tokens and account numbers are blanked before saving. Entries can't be changed or deleted, even with database access through Django: a PostgreSQL trigger refuses it.
 - API: `/api/v1/manage/overview/`, `fulfilment/`, `pos-overview/?period=…`, `inventory-overview/`, `finance-summary/`, `seller-summary/<id>/`, `customers/`, `staff/`, `roles/`, `audit/`, `listing-rules/`, plus the earlier `/api/v1/manage/…` endpoints.
+
+## Reports and analytics
+
+- `/admin/reports` has charts for the summary, sales, customers, sellers, products, orders and inventory, for staff with reports access (Super Admin, Admin Staff, Finance Administrator). Choose a date range, daily to yearly, and filter by seller, category or product; each figure is compared with the previous period of the same length, and every chart can be shown as a table. The range and filters are kept in the address, so a view can be bookmarked.
+- Online sales are paid to VEYRA and in-store (POS) takings to the seller, so they are always shown apart: online in navy, in store in bronze. Only "total marketplace volume" adds them.
+- Money comes from the ledger (markup revenue net of reversals, discounts, fees, what sellers earned and were paid) and from order and till lines; nothing is estimated. Staff without finance access get the same pages without amounts.
+- `/admin/reports/exports` previews any of the 12 reports of Part 13 and downloads it as CSV, Excel or PDF. Each download is recorded in the audit log. Text that a spreadsheet would run as a formula is quoted.
+- "Most viewed" counts shoppers' product page visits from Step 15 on (staff and the product's own seller aren't counted).
+- API: `/api/v1/manage/analytics/<summary|sales|customers|sellers|products|orders|inventory>/`, `/api/v1/manage/analytics/options/`, and `/api/v1/manage/reports/<key>/` (add `file=csv|xlsx|pdf` to download), all with `period=7d|30d|90d|365d|mtd|ytd|custom`, `start`, `end`, `interval=day|week|month|year`, `seller`, `category`, `product`, `order_status`, `payment_status`.
 
 ## What is still simulated
 

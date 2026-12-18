@@ -8,7 +8,7 @@ import { Field, Select, TextArea } from '@/components/common/Field';
 import {
   Act, Block, Chips, errorText, Facts, Figures, Head, Notice, num, Pager, Panel, Resource, Search, SettingsForm, SubNav, Table, Tag, usd, useData, useList, when, type Row,
 } from '@/components/admin/kit';
-import { CAP, useCan } from './AdminLayout';
+import { CAP, REPORT_NAV, useCan } from './AdminLayout';
 
 // ------------------------------------------------------------------ categories and attributes
 
@@ -201,21 +201,14 @@ export function DisputesPage() {
 
 // ------------------------------------------------------------------ reports (fuller analytics and exports arrive in Step 15)
 
-export function ReportsPage() {
+export function PosReportPage() {
   const can = useCan();
   const [period, setPeriod] = useState('30d');
-  const { data: o } = useData<Row>(can(CAP.reports) ? 'manage/overview/' : null);
   const { data: pos, error } = useData<Row>(can(CAP.pos) ? 'manage/pos-overview/' : null, { period });
   return (
     <div className="space-y-8">
-      <Head title="Reports and analytics" text="Online marketplace figures and in-store till sales are kept apart: till money is collected by the seller, not VEYRA." />
-      {o && <Block title="Online marketplace">
-        <Figures items={[{ label: 'Orders', value: num(o.orders.total) }, { label: 'In progress', value: num(o.orders.inProgress) },
-          { label: 'Completed', value: num(o.orders.completed) }, { label: 'Cancelled', value: num(o.orders.cancelled) },
-          ...(o.money ? [{ label: 'Merchandise sales', value: usd(o.money.merchandiseSales), note: `${num(o.money.paidOrders)} paid orders` },
-            { label: 'VEYRA markup revenue', value: usd(o.money.veyraMarkupRevenue) }, { label: 'Owed to sellers', value: usd(o.money.owedToSellers) },
-            { label: 'Discounts paid by VEYRA', value: usd(o.money.discountsPaidByVeyra) }] : [])]} />
-      </Block>}
+      <Head title="Reports and analytics" text="Sales at sellers’ own tills. This money is collected by the seller, not VEYRA, so it is never added to VEYRA’s revenue." />
+      {can(CAP.reports) && <SubNav items={REPORT_NAV} />}
       {can(CAP.pos) && <Block title="In-store (POS)">
         <div className="mb-4"><Chips value={period} onChange={setPeriod} label="Period" options={[{ value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }, { value: '90d', label: '90 days' }, { value: '365d', label: '12 months' }]} /></div>
         {error && <Notice tone="alert">{error}</Notice>}
@@ -239,7 +232,7 @@ export function ReportsPage() {
             { key: 'reason', label: 'Reason' }, { key: 'reversedAt', label: 'When', render: (r) => when(r.reversedAt) }]} />}
         </div>}
       </Block>}
-      <p className="text-sm text-soft">Charts and CSV, Excel and PDF exports are added in the next step.</p>
+      {!can(CAP.pos) && <Notice>Your role doesn’t include the in-store overview.</Notice>}
     </div>
   );
 }

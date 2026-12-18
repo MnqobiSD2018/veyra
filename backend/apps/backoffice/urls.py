@@ -18,5 +18,8 @@ urlpatterns = [
     path("roles/", api.RolesView.as_view(), name="admin-roles"),
     path("listing-rules/", api.ListingRulesView.as_view(), name="admin-listing-rules"),
     path("order-statuses/", api.OrderStatusesView.as_view(), name="admin-order-statuses"),
+    path("analytics/options/", api.AnalyticsOptionsView.as_view(), name="admin-analytics-options"),
+    path("analytics/<slug:section>/", api.AnalyticsView.as_view(), name="admin-analytics"),
+    path("reports/<slug:key>/", api.ReportView.as_view(), name="admin-report"),
     *router.urls,
 ]
