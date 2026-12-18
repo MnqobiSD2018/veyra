@@ -50,7 +50,7 @@ export function Header() {
         </div>
 
         <nav aria-label="Main" className="hidden h-full lg:block">
-          <ul className="flex h-full items-center gap-[clamp(0.9rem,1.9vw,2.1rem)]">
+          <ul className="flex h-full items-center gap-[clamp(0.75rem,1.4vw,2.1rem)] xl:gap-[clamp(0.9rem,1.9vw,2.1rem)]">
             {navItems.map((n) => (
               <li key={n.label} className="flex h-full items-center" onMouseEnter={() => show(n.mega ? n.label : null)}>
                 <NavLink to={n.to} end={n.to === '/'} data-active={menu === n.label} onFocus={() => setMenu(n.mega ? n.label : null)} aria-expanded={n.mega ? menu === n.label : undefined}

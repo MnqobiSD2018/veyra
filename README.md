@@ -1,6 +1,10 @@
 # VEYRA
 
-A multi-vendor fashion marketplace being built in stages. The plan and progress are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md), and what the original storefront did is recorded in [docs/AUDIT.md](docs/AUDIT.md).
+A multi-vendor fashion marketplace, built in 16 stages. The plan and progress are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md), and what the original storefront did is recorded in [docs/AUDIT.md](docs/AUDIT.md).
+
+- **Deploying:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers the servers, every external credential, the first Super Admin, backups and a launch checklist. VEYRA has not been deployed yet; it has only been run on a development machine.
+- **What was accepted, and how:** [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) checks the final acceptance criteria, the journeys and scenarios, and the security review against tests.
+- **API reference:** Swagger at `/api/v1/docs/` and the OpenAPI schema at `/api/v1/schema/` (staff-only in production).
 
 | Folder | What it is |
 | --- | --- |
@@ -204,9 +208,14 @@ These parts still need an outside service before they do anything real.
 | --- | --- | --- |
 | Card and mobile money (Paynow) | Not offered; bank transfer only | When merchant keys are available |
 | Newsletter campaigns | Sign-ups are confirmed and listed; nothing sends a newsletter yet | When a newsletter service is chosen |
+| Google sign-in | Built and tested; hidden until a client ID is set | When `GOOGLE_OAUTH_CLIENT_ID` is set |
+| Background removal (Photoroom) | Photos are cropped, resized and optimised locally | When an API key is available |
+| Email | Printed to the console in development | When SMTP details are set (see the deployment guide) |
 
 ## Before launch
 
-- Photographs load directly from Unsplash. Replace them with your own product photography.
+Follow the checklist at the end of [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Also:
+
+- The sample catalogue's photographs load directly from Unsplash. Replace them with your own product photography.
 - Brands, prices, stock and policy pages are sample content. Have the policies reviewed.
 - Serve `index.html` for unknown paths, because routing happens in the browser.

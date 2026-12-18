@@ -26,8 +26,8 @@ React 19, TypeScript 7, Vite 8, Tailwind CSS v4 (tokens live in `index.css`), Re
 
 | Simulated piece | File(s) | Replaced in |
 |---|---|---|
-| Sign-in accepts any password; user kept in `localStorage` | `services/auth.ts`, `context/AuthContext.tsx` | Step 2 |
-| Addresses kept in `localStorage` | `AuthContext`, `pages/Account/Addresses.tsx` | Step 2 (profile) / Step 7 (shipping) |
+| ~~Sign-in accepts any password; user kept in `localStorage`~~ Real accounts with server sessions | `apps/accounts`, `context/AuthContext.tsx` | Step 2 ✓ |
+| ~~Addresses kept in `localStorage`~~ Saved to the account on the server | `apps/accounts`, `pages/Account/Addresses.tsx` | Steps 2 and 7 ✓ |
 | ~~Product catalogue is mock data (`data/products.ts`)~~ Replaced by the catalogue API | `services/catalogue.ts` | Step 3 ✓ |
 | ~~One stock number per product~~ Stock per variant from the shared inventory ledger | `apps/inventory` | Steps 3 and 4 ✓ |
 | ~~Bag and wishlist kept only in `localStorage`~~ Kept on the server | `apps/cart`, `apps/wishlist` | Step 6 ✓ |
@@ -40,7 +40,7 @@ The mock pieces were deliberately kept behind `services/*`. In each later step t
 
 ## Not present yet
 
-~~Sellers' dashboard~~ (Step 13 ✓), ~~admin dashboard and an audit log~~ (Step 14 ✓), ~~analytics~~ (Step 15 ✓).
+~~Sellers' dashboard~~ (Step 13 ✓), ~~admin dashboard and an audit log~~ (Step 14 ✓), ~~analytics~~ (Step 15 ✓), ~~production settings, deployment guide and acceptance record~~ (Step 16 ✓: `docs/DEPLOYMENT.md`, `docs/ACCEPTANCE.md`).
 
 ## Known gaps to handle along the way
 

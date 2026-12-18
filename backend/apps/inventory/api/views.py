@@ -136,6 +136,8 @@ class LocationViewSet(StaffInventoryMixin, mixins.ListModelMixin, mixins.CreateM
     http_method_names = ["get", "post", "patch"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # building the API docs: no request, and nothing to create
+            return InventoryLocation.objects.none()
         services.default_location(None)  # there is always one
         return InventoryLocation.objects.filter(owner=None)
 

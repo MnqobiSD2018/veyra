@@ -12,9 +12,13 @@ const PRODUCT_WIDTHS = [480, 828, 1080, 1440];
 const CONTENT_WIDTHS = [640, 1080, 1440, 1920];
 const isLocal = (id: string) => id.startsWith('/media/');
 const widthsFor = (id: string) => (id.startsWith('/media/content/') ? CONTENT_WIDTHS : PRODUCT_WIDTHS);
+/** Where processed photos are served from. Empty means this site's own /media/ path; in production with object
+ * storage it is the bucket's public or CDN address, matching the API's MEDIA_PUBLIC_URL. */
+const MEDIA_BASE = (import.meta.env.VITE_MEDIA_BASE_URL ?? '').replace(/\/+$/, '');
 const localUrl = (id: string, width: number) => {
   const ws = widthsFor(id);
-  return `${id}-${ws.find((w) => w >= width) ?? ws[ws.length - 1]}.webp`;
+  const file = `${id}-${ws.find((w) => w >= width) ?? ws[ws.length - 1]}.webp`;
+  return MEDIA_BASE ? `${MEDIA_BASE}/${file.slice('/media/'.length)}` : file;
 };
 
 export interface ImageOptions { width: number; ratio?: string; quality?: number }
